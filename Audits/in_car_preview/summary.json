@@ -1,0 +1,127 @@
+{
+  "bag": "/Users/dianahubaeva/Desktop/RadarOdometry/2020-07-24-16-13-46.bag",
+  "start_timestamp_ns": 1595621626355198200,
+  "duration_s": 331.030448373,
+  "topics": [
+    {
+      "topic": "/camera/gyro/sample",
+      "type": "sensor_msgs/msg/Imu",
+      "messages": 132222
+    },
+    {
+      "topic": "/camera/accel/sample",
+      "type": "sensor_msgs/msg/Imu",
+      "messages": 83151
+    },
+    {
+      "topic": "/camera/color/image_raw",
+      "type": "sensor_msgs/msg/Image",
+      "messages": 9918
+    },
+    {
+      "topic": "/radar_data",
+      "type": "mmWave/msg/data_frame",
+      "messages": 10030
+    },
+    {
+      "topic": "/camera/aligned_depth_to_color/image_raw",
+      "type": "sensor_msgs/msg/Image",
+      "messages": 9909
+    }
+  ],
+  "camera_samples": [
+    {
+      "bag_timestamp_ns": 1595621626377432404,
+      "sensor_timestamp_ns": 1595621626373039707,
+      "seq": 367,
+      "frame_id": "camera_color_optical_frame",
+      "offset_s": 0.022234204
+    },
+    {
+      "bag_timestamp_ns": 1595621656366024899,
+      "sensor_timestamp_ns": 1595621656362761110,
+      "seq": 1260,
+      "frame_id": "camera_color_optical_frame",
+      "offset_s": 30.010826699
+    },
+    {
+      "bag_timestamp_ns": 1595621686387753920,
+      "sensor_timestamp_ns": 1595621686384061937,
+      "seq": 2160,
+      "frame_id": "camera_color_optical_frame",
+      "offset_s": 60.03255572
+    },
+    {
+      "bag_timestamp_ns": 1595621746363764017,
+      "sensor_timestamp_ns": 1595621746360788303,
+      "seq": 3958,
+      "frame_id": "camera_color_optical_frame",
+      "offset_s": 120.008565817
+    },
+    {
+      "bag_timestamp_ns": 1595621866382888997,
+      "sensor_timestamp_ns": 1595621866379950455,
+      "seq": 7556,
+      "frame_id": "camera_color_optical_frame",
+      "offset_s": 240.027690797
+    },
+    {
+      "bag_timestamp_ns": 1595621946374788493,
+      "sensor_timestamp_ns": 1595621946371198148,
+      "seq": 9954,
+      "frame_id": "camera_color_optical_frame",
+      "offset_s": 320.019590293
+    }
+  ],
+  "imu_interval_s": [
+    30,
+    40
+  ],
+  "imu": {
+    "gyro": {
+      "samples": 3994,
+      "frame_ids": [
+        "camera_gyro_optical_frame"
+      ],
+      "mean_xyz": [
+        -0.0007538038796083475,
+        0.011877328257925686,
+        -0.004351524403435353
+      ],
+      "std_xyz": [
+        0.1399968173072573,
+        0.061147786076447004,
+        0.020482959263241035
+      ],
+      "vector_norm_percentiles_5_50_95": [
+        0.03375305982911392,
+        0.11428908154292527,
+        0.3049919029630373
+      ],
+      "max_interval_ns": 4847285
+    },
+    "accel": {
+      "samples": 2511,
+      "frame_ids": [
+        "camera_accel_optical_frame"
+      ],
+      "mean_xyz": [
+        -0.11976922705490624,
+        -9.255723815759973,
+        -0.5323593133080592
+      ],
+      "std_xyz": [
+        0.5734645601432166,
+        0.6566796469548156,
+        0.6133631236534188
+      ],
+      "vector_norm_percentiles_5_50_95": [
+        8.261073780961604,
+        9.31618863442335,
+        10.38776457138109
+      ],
+      "max_interval_ns": 6146015
+    }
+  },
+  "integrity": "indexed sparse reads only; full-file MD5 not performed"
+}

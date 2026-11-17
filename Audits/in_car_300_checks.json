@@ -1,0 +1,38 @@
+{
+  "dataset": "in_car_300",
+  "frames_per_stage": 300,
+  "all_frame_timestamps_match": true,
+  "frame_ids": [
+    "frame_000900",
+    "frame_001199"
+  ],
+  "first_timestamp_ns": 1595621656089628364,
+  "last_timestamp_ns": 1595621665956867800,
+  "span_s": 9.867239436,
+  "interval_ns_min_median_max": [
+    7129621,
+    33004606.0,
+    58443834
+  ],
+  "adc_clipped_values": 0,
+  "points": 17856,
+  "range_and_doppler_numerically_checked_frame_ids": [
+    "frame_000900",
+    "frame_001050",
+    "frame_001199"
+  ],
+  "all_point_cells_and_planar_ranges_checked": true,
+  "point_coherence_percentiles_5_50_95": [
+    0.39898095337903094,
+    0.5705605616836046,
+    0.9237515656860988
+  ],
+  "angle_search_edge_point_fraction": 0.004200268817204301,
+  "detected_point_fraction_abs_velocity_below_0_25_m_s": 0.7307347670250897,
+  "detected_points_range_below_2m": 281,
+  "mean_power_fraction_at_exact_zero_doppler_range_2_to_30m": 0.7200500051392144,
+  "mean_power_fraction_at_exact_zero_doppler_range_below_2m": 0.9987381075447028,
+  "physical_angle_calibration_verified": false,
+  "physical_velocity_sign_verified": false,
+  "alias_order_verified": false
+}

@@ -1,0 +1,38 @@
+{
+  "dataset": "static_300",
+  "frames_per_stage": 300,
+  "all_frame_timestamps_match": true,
+  "frame_ids": [
+    "frame_000000",
+    "frame_000299"
+  ],
+  "first_timestamp_ns": 1591549407472772011,
+  "last_timestamp_ns": 1591549417339687315,
+  "span_s": 9.866915304,
+  "interval_ns_min_median_max": [
+    9891725,
+    32996509.0,
+    56003307
+  ],
+  "adc_clipped_values": 0,
+  "points": 13677,
+  "range_and_doppler_numerically_checked_frame_ids": [
+    "frame_000000",
+    "frame_000150",
+    "frame_000299"
+  ],
+  "all_point_cells_and_planar_ranges_checked": true,
+  "point_coherence_percentiles_5_50_95": [
+    0.2607202206226151,
+    0.6484578989597819,
+    0.9733973763322271
+  ],
+  "angle_search_edge_point_fraction": 0.06273305549462602,
+  "detected_point_fraction_abs_velocity_below_0_25_m_s": 0.8951524457117789,
+  "detected_points_range_below_2m": 6,
+  "mean_power_fraction_at_exact_zero_doppler_range_2_to_30m": 0.9131945938996804,
+  "mean_power_fraction_at_exact_zero_doppler_range_below_2m": 0.9978097856686923,
+  "physical_angle_calibration_verified": false,
+  "physical_velocity_sign_verified": false,
+  "alias_order_verified": false
+}
