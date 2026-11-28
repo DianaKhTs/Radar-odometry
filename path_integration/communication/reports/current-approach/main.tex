@@ -1,0 +1,127 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs,graphicx,xcolor}
+\usepackage[margin=20mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\definecolor{navy}{HTML}{16394C}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{navy}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{11pt}{5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{plain}
+\begin{document}
+{\LARGE\bfseries\color{navy} Acceleration-compensated\\radar--gyro odometry}\par
+\vspace{4pt}
+{\large Current approach and matched baseline comparison}\par
+{\small Research progress brief \hfill 16 November 2026}
+\vspace{6pt}\hrule
+
+\section{Current approach}
+Our most promising simple extension combines robust Doppler velocity with raw
+gyroscope integration and causal, acceleration-compensated tilt corrections.
+It lowers absolute trajectory error (ATE) on all three development recordings relative
+to the unchanged radar--gyro baseline. The improvement mainly concerns height
+drift. The method remains an opt-in candidate pending fresh validation, and
+there is no single winner across global accuracy, local accuracy and outages.
+
+For static target bearing $u_j^R$ and positive-away Doppler $d_j$, the scan model is
+\begin{equation}
+ d_j=-{u_j^R}^{T}v_R^R+\epsilon_j,\qquad
+ v_I^I=R_{IR}v_R^R-(\omega_m^I-b_g^I)\times\ell_{IR}^I.
+\end{equation}
+Here $R_{AB}$ maps B vectors into A and $\ell_{IR}^I$ points from IMU to radar.
+Cauchy IRLS estimates radar-origin velocity, using OLS initialization and a
+0.25 m/s robust scale. The lever-arm-corrected IMU-origin velocity drives
+$\dot p^W=R_{WI}v_I^I$; bias-corrected raw gyro drives orientation on SO(3).
+Stationary raw-IMU/radar evidence initializes tilt and gyro bias. Initial yaw
+is a gauge. No GNSS, lidar pose or vendor-fused IMU orientation enters inference.
+
+The extension uses radar motion to separate gravity from driving specific force.
+Over a past window of duration $T$, it forms
+\begin{equation}
+ \hat g_{end}=\frac1T\int_{start}^{end}D_{end,s}(f_s-b_a)\,ds
+ -\frac{v_{end}-D_{end,start}v_{start}}T,
+\end{equation}
+where $D_{end,s}$ transports IMU vectors into the window-end axes using gyro
+increments. Subtracting the transported endpoint velocity change accounts for
+translation and turning without direct noisy differentiation. The resulting
+gravity direction supplies a bounded tilt correction, with no direct yaw
+observation or position reset.
+
+Fixed settings use 2 s windows, updates at least 2 s apart, gain 0.2 and a
+$0.5^\circ$ correction cap. Guards reject IMU gaps above 30 ms, radar gaps above
+0.2 s, gravity magnitude outside $g\pm0.4$ m/s$^2$ and conditional angular
+uncertainty above $1.5^\circ$. A 0.1 m/s$^2$ force floor limits overconfidence.
+
+\section{Matched baseline comparison}
+The primary baseline is the \textbf{same Cauchy radar--gyro integrator without
+driving tilt corrections}. It shares raw inputs, initialization, extrinsics,
+radar velocities and evaluation times. It holds radar-axis velocity between
+arrivals and rejects radar age above 0.6 s. This isolates the contribution of
+tilt aiding. A matched uncompensated-specific-force control tests whether
+acceleration subtraction matters. The existing loose ESKF with all process-noise
+densities multiplied by 10 provides a stronger fusion comparator.
+
+\begin{center}\small
+\input{ate_table.tex}
+\end{center}
+{\footnotesize All methods use a common IMU origin and one rigid SE(3) ATE
+alignment without scale. *Dec 13 uses a post-test initialization revision. All
+three trajectories are development evidence.}
+
+\newpage
+\section{What the results establish}
+The compensated candidate lowers ATE by about 12--45\% relative to the matched
+baseline. January shows the clearest height improvement, from $-4.038$ m to
+$-0.852$ m at the endpoint. Uncompensated gravity aiding worsens pilot and
+January ATE, supporting the need to account for driving acceleration. Parameters
+were fixed before examining these runs, with no per-recording retuning.
+
+The ESKF $\times10$ comparator remains stronger on January ATE (0.504 m versus
+0.967 m). The compensated candidate is slightly better on the pilot and Dec 13,
+but these differences do not establish statistical superiority. Earlier matched
+dropout tests favor ESKF during long radar outages; the compensated candidate
+has not yet passed equivalent tests with its observations recomputed after
+masking radar.
+
+\begin{center}\small
+\input{height_table.tex}
+\end{center}
+
+\begin{center}
+\includegraphics[width=.98\textwidth]{../../presentations/team-progress/figures/trajectory.pdf}
+\end{center}
+\begin{minipage}{\linewidth}\footnotesize January development recording. Initial-pose alignment, no scale
+fit, common IMU origin. The XY plot uses equal axis scales. The baseline and
+compensated paths nearly overlap horizontally, while height drift decreases.\end{minipage}
+
+\section{Interpretation, limitations and next gate}
+Horizontal endpoints and heading change little. One-second translation RPE is
+essentially unchanged, and 10 s relative pose error (RPE) is mixed. The extension therefore improves
+global/vertical behavior without improving every local metric. Pilot residual
+height drift remains substantial, consistent with radar-velocity error that tilt
+aiding cannot remove.
+
+The three short, repeated SNAIL SUV routes use ARS548 and MTi3DK.
+TLS-map lidar references enter evaluation only. Dec 13's frozen fixed-start initializer correctly rejected motion; its
+later first-certified-window policy makes those trajectory results post-test
+rather than untouched validation.
+
+The gravity covariance is conditional: gyro transport, transverse accelerometer
+bias and shared radar/gyro/time correlations remain approximate. Standstill does
+not separately identify full accelerometer bias and tilt. The next step is \textbf{validation on fresh data with frozen settings}.
+Then test radar outages with tilt observations recomputed from available data
+and compare against simple inertial coasting. Keep the original
+baseline available and the compensated method opt-in until those checks pass.
+
+
+\vfill
+\begin{minipage}{\linewidth}\footnotesize
+\textbf{Evidence and reproducibility.} The source bundle identifies the compensated-tilt,
+pilot/January baseline and Dec 13 post-test runs, with SHA-256 hashes. Nine saved
+trajectories' ATE and endpoint height reproduce with the existing evaluator.
+Dataset: Huai et al., \emph{SNAIL Radar}, IJRR (2025),
+DOI: 10.1177/02783649251329048.
+\end{minipage}
+\end{document}

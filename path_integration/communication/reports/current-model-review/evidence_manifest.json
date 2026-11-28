@@ -1,0 +1,14 @@
+{
+  "configs/msc_radar_imu_candidate.json": "5a6b0a07e4b2b8948d9cfb7362cd4e0a353b2f76ca7c4032d5ec617c1c19764c",
+  "results/20261117-msc-initialization-02/horizontal_review.json": "1d86dca9770a06deb55e466472b859a7d274d9254e4c0de5970ecebfd60fb1c6",
+  "results/20261117-msc-loop-supported-prefix-01/horizontal_review.json": "fbb99ec69ccf096d45d74dad7b87d382d2006870e185b71aceff797a39c47f70",
+  "results/20261117-msc-study-closure-01/findings.md": "70e914914d21daded791ba54cae08c7f5be9e205ba34763d75d59fcb77aec737",
+  "src/dsp_project/velocity.py": "04678aefd70a60f17d7d111364f4ceb987834c10bb442aa1f52aaff6feb89b73",
+  "src/dsp_project/mscrad4r.py": "21fda9ab2a6afb9e26e252b4eac02d82b32a44e159a56b584631caf5069a7874",
+  "src/dsp_project/trajectory.py": "8f6d0c7dd26e97a0744152a617bf665c0b8c9e9afccd9033e368e87e221e014a",
+  "src/dsp_project/tilt_aiding.py": "2661912ded3c36efb442b0e6df1dc7f5419b7ed39d1977485df56ba0979217ec",
+  "src/dsp_project/evaluation.py": "1e5af38c64d7387cee5ef76f0b7e3b439c4745ef7ebbbc71db6d1f577e2bf5f7",
+  "scripts/evaluate_msc_radar_imu.py": "1553b9cebc4021c51683c3c1782bf14f9b6f6bdd70e60b40dfa129b01337eb33",
+  "communication/reports/current-model-review/main.tex": "f486955073f716cd637d91a3d24f48fb86fc0b2138d5e4b241da76cc933d96ce",
+  "communication/reports/current-model-review/prepare.py": "8e11d71253db7455bd4042be6838643b967e3986ad367df24b5224ff146e00df"
+}

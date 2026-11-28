@@ -1,0 +1,9 @@
+{
+  "role": "Component ablations on consumed MSC recordings with original per-sequence fixed-moderate controls",
+  "tau_s": 0.3,
+  "maximum_imu_gap_s": 0.03,
+  "maximum_radar_bracket_s": 0.8,
+  "priority": "Full matched clock required. Horizontal endpoint error first, then horizontal trajectory RMS. Inspect per-sequence regressions before choosing a shared recipe. No change to scoring yaw, startup, delay, timestamp assignment or reference.",
+  "recovery_roles": "Original/extension-only removes scans using archived labels. Frozen spatial versions are diagnostics because independent hypothesis regeneration is not performed.",
+  "geometry_roles": "No-lever result is diagnostic. The radar/IMU rigid transform and reference point are physical conventions."
+}

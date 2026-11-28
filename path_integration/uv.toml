@@ -1,0 +1,2 @@
+# Keep downloads and caches on disk and inside the project, rather than RAM-backed /tmp.
+cache-dir = ".cache/uv"

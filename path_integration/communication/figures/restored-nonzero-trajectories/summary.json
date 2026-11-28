@@ -1,0 +1,51 @@
+{
+  "bartlett": {
+    "accepted_frames": 1031,
+    "total_frames": 2006,
+    "admission_fraction": 0.5139581256231306,
+    "segments": 94,
+    "longest_interval_s": [
+      62.372137943000006,
+      108.73924095800001
+    ],
+    "longest_duration_s": 46.367103015000005,
+    "longest_endpoint_m": [
+      465.47206248345935,
+      -105.47184133796878
+    ]
+  },
+  "capon": {
+    "accepted_frames": 997,
+    "total_frames": 2006,
+    "admission_fraction": 0.49700897308075775,
+    "segments": 93,
+    "longest_interval_s": [
+      2.309579609,
+      34.816032140000004
+    ],
+    "longest_duration_s": 32.50645253100001,
+    "longest_endpoint_m": [
+      135.7789374782187,
+      -150.26504730207634
+    ]
+  },
+  "common_segment": {
+    "frames": 198,
+    "duration_s": 32.50645253100001,
+    "interval_s": [
+      2.309579609,
+      34.816032140000004
+    ],
+    "between_model_path_rms_difference_m": 1.0459845610190182,
+    "bartlett_endpoint_m": [
+      137.0033551917819,
+      -149.96658202232095
+    ],
+    "capon_endpoint_m": [
+      135.7789374782187,
+      -150.26504730207634
+    ],
+    "warning": "Internal discrepancy, not ATE; signs/mounting/yaw bias remain unverified",
+    "endpoint_separation_m": 1.2602699157350497
+  }
+}

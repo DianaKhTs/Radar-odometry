@@ -1,0 +1,364 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx,xcolor,enumitem}
+\usepackage[margin=21mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage{titlesec,fancyhdr}
+\definecolor{teal}{HTML}{087F8C}\definecolor{navy}{HTML}{183B4E}
+\titleformat{\section}{\large\bfseries\color{navy}}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{navy}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{11pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist{nosep,leftmargin=*}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small Current model review}\fancyhead[R]{\small 17 November 2026}\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+\hypersetup{pdftitle={Current radar-gyro model: Cauchy fitting and five-second initialization}}
+\begin{document}
+{\LARGE\bfseries\color{navy} What our current model actually does}\par
+{\large Cauchy radar velocity, five-second moving initialization, and gyro integration}\par
+\vspace{5pt}\hrule
+\section{1. The short answer}
+\textbf{Cauchy} is the robust loss used to estimate one 3D velocity vector from
+one radar scan. It gives less influence to detections whose Doppler disagrees
+with the fitted static-scene motion. It is a mathematical fitting rule, not a
+neural network, sensor type or temporal filter.
+
+\textbf{Five seconds} is the requested initial observation period used to
+estimate which direction is up while the car is moving. It initializes the
+trajectory's tilt (roll and pitch). It is not the duration of the radar fit, an averaging window
+applied throughout the drive, or a requirement that the car stop for five seconds.
+
+After initialization, \textbf{radar supplies translation and raw gyro supplies
+rotation}. We correct the radar velocity for its mounting rotation and lever
+arm, rotate it into the initialized world frame, and integrate position. The
+current default has no continuing gravity/tilt correction, no online bias
+adaptation and no Kalman-filter state update.
+
+\subsection{Current status}
+The authoritative control is the original five-second Cauchy radar--gyro model
+on MSC-RAD4R. It is a defensible, reproducible research baseline with known
+failures. It is not a validated final solution to automotive 3D odometry.
+The twenty-second initializer improved selected Urban development metrics but
+failed 3D transfer to Loop. It remains a separate comparison, not the default.
+Earlier SNAIL tilt-aiding improvements do not establish a universal MSC benefit.
+
+\subsection{The processing chain}
+\begin{enumerate}
+\item Read native radar XYZ/Doppler and raw accelerometer/gyroscope timestamps.
+\item Fit a Cauchy radar velocity for each scan. Check geometry and convergence.
+\item Use the initial five-second radar/IMU prefix to estimate gravity direction.
+\item Integrate raw gyro orientation, with supplied extrinsics and zero assumed bias.
+\item Transform and lever-arm-correct each radar velocity, then integrate position.
+\item Compare the saved output with RTK positions in evaluation only.
+\end{enumerate}
+
+\subsection{What the different numbers mean}
+\small
+\begin{tabular}{lp{11.1cm}}\toprule
+Number & Meaning in this implementation\\\midrule
+5 s & Requested startup prefix for moving gravity initialization.\\
+0.25 m/s & Cauchy residual scale, controlling soft downweighting of detections.\\
+200 & Maximum IRLS iterations per scan, a numerical convergence budget.\\
+0.6 s & Maximum allowed age of the last radar velocity during nominal integration.\\
+30 ms & Maximum allowed raw IMU timestamp gap.\\
+2 s & Separate tilt-aiding window in other variants, and separately an evaluation yaw-gauge interval. Neither is a continuing update in this default.\\\bottomrule
+\end{tabular}
+\normalsize
+
+\newpage
+\section{2. Cauchy: how one radar scan becomes a velocity}
+A static wall appears to approach a forward-moving radar. For each detection
+$j$, the radar provides a direction $u_j^R$ and radial Doppler $d_j$. With
+positive-away Doppler, the static-target model is
+\begin{equation}
+ d_j=-{u_j^R}^{T}v_R^R+\epsilon_j,\qquad
+ u_j^R=x_j^R/\|x_j^R\|.
+\end{equation}
+The unknown $v_R^R$ is the velocity of the radar origin expressed in radar axes.
+Each detection supplies one projection. Diverse directions are needed to recover
+three components. Many nearly coplanar detections can still leave a weak direction.
+
+Ordinary least squares minimizes $\sum_j r_j^2$, where
+$r_j=d_j+{u_j^R}^{T}v$. A large residual has a large squared cost, so a moving
+vehicle or multipath cluster can strongly pull the fitted velocity.
+Our Cauchy objective, up to an irrelevant positive constant, is
+\begin{equation}
+ \hat v=\arg\min_v\sum_j c^2\log\!\left[1+(r_j(v)/c)^2\right],
+ \qquad c=0.25\ \mathrm{m/s}.
+\end{equation}
+Near zero, this behaves like squared error. For large residuals its cost grows
+much more slowly. The name comes from the loss associated with the heavy-tailed
+Cauchy distribution. We do not thereby establish a calibrated Cauchy noise law
+for these radar data.
+
+\subsection{How IRLS implements the idea}
+Iteratively reweighted least squares (IRLS) starts with an OLS velocity, computes
+residuals, and solves a new weighted linear least-squares problem. Its weights are
+\begin{equation}
+ w_j=\frac{1}{1+(r_j/c)^2},\qquad
+ v_{next}=\arg\min_v\sum_jw_j(d_j+{u_j^R}^{T}v)^2.
+\end{equation}
+Iteration stops when $\|v_{next}-v\|\leq10^{-7}(1+\|v\|)$, using numerical velocities in m/s, or after 200 iterations.
+The code scales each equation by $\sqrt{w_j}$ and uses an SVD-based least-squares
+solve. It avoids explicitly inverting normal equations. A 0.25 m/s residual
+gets weight 0.5, a 0.5 m/s residual gets 0.2, and a 1 m/s residual gets about
+0.059. These describe agreement with the current fit, not object probabilities.
+
+\begin{center}\includegraphics[width=\linewidth]{cauchy_explanation.pdf}\end{center}
+
+\subsection{What Cauchy cannot guarantee}
+The scale is a soft transition, not a hard rejection threshold or vehicle-speed
+limit. Robust weights are not physical inverse variances. A coherent moving group
+can support the wrong velocity consensus; Cauchy need not identify the true static
+scene. The objective is nonconvex, and OLS initialization does not guarantee the
+global solution. A converged fit can still be wrong. Conversely, a tiny numerical
+step after the iteration limit can fail the strict stopping rule despite a
+negligible velocity change. Those are different failure modes.
+
+\newpage
+\section{3. Why a moving car needs a startup estimate of gravity}
+Gyro measures angular rate, not the initial orientation. Radar velocity is in
+sensor axes, so its transformation into a world frame needs an initial tilt.
+Accelerometers help identify up, but their output is \emph{specific force}:
+it includes driving acceleration as well as the effect of gravity. Simply
+averaging accelerometer readings during acceleration or a turn can tilt the
+world frame incorrectly.
+
+Urban A0 starts moving. Its RTK displacement in the first five seconds is about
+21 m, and no five-second window passed the original strict low-speed screen.
+The MSC bootstrap therefore explicitly allows motion. It does not copy the
+older SNAIL stationary initialization or treat a moving gyro mean as measured bias.
+
+\subsection{The physical correction}
+Let $v_I^I$ denote IMU-origin velocity in IMU axes, $f^I$ measured specific force,
+and $g_{up}^I$ the upward gravity contribution. The rigid-frame identity is
+\begin{equation}
+ f^I-b_a=\frac{d v_I^I}{dt}+\omega^I\times v_I^I+g_{up}^I.
+\end{equation}
+The derivative here is in rotating IMU coordinates. The cross product accounts
+for that rotation. To avoid directly differentiating noisy radar velocities,
+we transport the observations into the window-end IMU frame:
+\begin{equation}
+ \hat g_{end}=\frac1T\int_{start}^{end}D_{end,s}(f_s-b_a)\,ds
+ -\frac{v_{end}-D_{end,start}v_{start}}{T}.
+\end{equation}
+$D_{end,s}$ rotates a vector from its IMU axes at time $s$ into the end axes,
+using gyro increments. The first term is average transported specific force.
+The second subtracts transported endpoint velocity change, including motion
+through turns. Radar velocities receive lever-arm correction before use.
+Everything on the right is available by the window's end.
+
+The first full window must pass its support checks: radar/IMU gap limits of
+0.2 s/30 ms, gravity magnitude within $g\pm0.4$ m/s$^2$ and conditional tilt
+standard deviation at most $1.5^\circ$. A 0.1 m/s$^2$ force floor enters that
+uncertainty approximation. Failure rejects initialization rather than silently
+searching later data or borrowing a reference pose.
+
+The estimated gravity direction is aligned with world up. Absolute yaw (heading) remains
+arbitrary: gravity cannot determine compass direction. Raw position starts at an
+arbitrary origin. The shared helper also returns an initial velocity and coupled
+uncertainty quantities. In this baseline, translation comes directly from radar
+integration; those priors do not create a running navigation filter.
+
+\subsection{Why exactly five seconds?}
+Five seconds was a fixed engineering choice for the original moving-start
+baseline: accumulate a useful motion/force prefix without the longer startup of
+later alternatives. At nominal rates it contains roughly 75 radar scans and
+1,000 IMU samples. This is not a physical constant, a proven optimum or a minimum
+required by Cauchy. A longer window can reduce some averaging/endpoint noise,
+but also increases delay and exposure to bias, gyro transport error and changing
+conditions. More time does not automatically produce a truer gravity direction.
+
+The clock origin matters. The code requests a complete window relative to the
+first radar timestamp, then starts at a supporting IMU sample. In the retained
+five-second controls the delays are about 5.072 s (Urban) and 5.068 s (Loop) from
+the first radar timestamp, or about 5.107 s from the first IMU sample in both.
+Thus ``5 s'' is a requested duration, not an exact sample boundary. There is no
+claimed trajectory output before startup, and this initialization is not repeated
+every five seconds.
+
+\newpage
+\section{4. What happens after initialization}
+Define $R_{WI}$ to map IMU vectors into world axes, $R_{IR}$ to map radar into
+IMU axes, and $\ell_{IR}^I$ to point from IMU origin to radar origin. Then
+\begin{align}
+ v_I^I&=R_{IR}\hat v_R^R-(\omega_m^I-b_g^I)\times\ell_{IR}^I,\\
+ \dot p^W&=R_{WI}v_I^I,\qquad
+ \dot R_{WI}=R_{WI}[\omega_m^I-b_g^I]_\times.
+\end{align}
+The radar sees its own origin's translation. The cross product removes the
+additional velocity caused by rotating the radar around the IMU. Omitting it
+would mix translation and mounting geometry during turns.
+
+At each IMU step, the implementation uses midpoint raw angular rate and updates
+orientation on SO(3), the space of valid 3D rotations. Position advances using the midpoint
+orientation and lever-arm-corrected radar velocity. Radar updates become
+available at the first IMU sample at or after their timestamp. Between updates,
+the last radar-axis velocity is held while orientation continues to evolve.
+This is a motion prediction assumption, not an interpolated new observation.
+
+\subsection{Important defaults that the name does not reveal}
+\begin{itemize}
+\item \textbf{Biases are assumed zero.} The MSC default does not estimate gyro or
+accelerometer bias from the moving prefix. Zero is an explicit assumption, not
+proof that the sensors have no bias. A supplied uncertain prior is not a bias estimate.
+\item \textbf{Accelerometers are used for startup gravity.} This default does not
+integrate acceleration for driving translation and does not continue gravity aiding.
+\item \textbf{Supplied calibration stays fixed.} Camera reports compose the
+radar--IMU transform. No fitted mounting, Doppler scale or radar latency correction
+is deployed. Zero assumed time shift does not establish exact synchronization.
+\item \textbf{There is no ESKF update.} Conditional velocity covariance supports
+bootstrap screening and other comparisons. The baseline does not propagate a
+calibrated position covariance or adapt its attitude/bias from velocity innovations.
+\end{itemize}
+
+\subsection{Uncertainty and rejection are part of the model}
+The engineering velocity covariance propagates Doppler/bearing uncertainty with
+fixed robust influence, then adds native-axis standard-deviation floors of
+$[0.05,0.10,0.05]$ m/s. Doppler standard deviation 0.1 m/s and bearing standard
+deviation $1^\circ$ are assumptions, distinct from Cauchy's 0.25 m/s loss scale.
+Common calibration error, robust-weight selection and temporal correlations are
+not fully modeled. Bootstrap gravity checks include magnitude and conditional
+angular uncertainty. Passing them does not certify correct tilt or an observed bias.
+
+A rank-deficient scan, nonconvergence, unsupported initialization, IMU gap above
+30 ms or radar age above 0.6 s prevents nominal operation. Inertial coasting is
+off. Some historical stress studies allowed longer holds; those do not relax the
+normal failure policy. Loop IMU timestamps are bursty despite a 200 Hz average,
+so actual timestamps matter.
+
+\subsection{Causal model, batch runner}
+Each scan fit and startup estimate is causal in its sensor information. However,
+the current offline runner can precompute and validate all scan velocities before
+trajectory integration. A later rejected scan can therefore reject the full run.
+This is not yet a demonstrated production streaming implementation with graceful
+outage recovery. It must not be described as one solely because the equations are causal.
+
+\newpage
+\section{5. Why the twenty-second alternative did not replace five seconds}
+The bounded study compared requested 5/10/20/40 s startups on consumed Urban A0
+development data. It controlled available sensor information and used common
+scoring intervals. Full-prefix gravity initialization and separate nuisance-offset
+fits were compared with the original five-second control propagated to each start.
+The nuisance offset was not certified physical accelerometer bias.
+
+The twenty-second bias-free bootstrap met the declared Urban improvement and
+startup-delay criteria. Ten seconds did not meet the required improvement;
+forty seconds exceeded the chosen practical delay limit. That twenty-second
+limit was an engineering budget, not a universal automotive requirement.
+A selection implementation initially omitted full-prefix candidates; the
+corrected, disclosed selection preceded Loop reference scoring. It was a
+bounded development selection, not a pristine preregistered result.
+
+The selected twenty-second configuration was frozen before fresh Loop scoring.
+Selection used common samples after 40 s. The already disclosed secondary
+moving-start comparison begins after about 20 s, with these results:
+\begin{center}\small
+\begin{tabular}{llrr}\toprule
+Recording & Metric [m] & Original 5 s & Frozen 20 s\\\midrule
+Urban A0 & Horizontal RMS & 3.239 & 3.256\\
+& Height RMS & 7.716 & 5.805\\
+& 3D endpoint error & 8.303 & 7.147\\\midrule
+Loop admitted prefix & Horizontal RMS & 20.239 & 17.083\\
+& Height RMS & 37.574 & 58.770\\
+& 3D endpoint error & 106.450 & 122.521\\\bottomrule
+\end{tabular}
+\end{center}
+Urban: 80.188 s / 685.093 m. Loop prefix: 188.529 s / 1271.000 m.
+These are initial moving-segment yaw-gauge errors, not full-SE(3)-aligned errors.
+The shared diagnostic window starts at roughly 20 s; the original control still
+initializes after five seconds. It is not reinitialized at the comparison start.
+
+\textbf{Interpretation:} longer startup improved some Urban gravity-sensitive
+errors but worsened Loop height and 3D endpoint errors. Loop horizontal RMS
+improved, yet local horizontal increments changed very little. This fails to
+establish a transferable general 3D improvement. Retaining five seconds means
+preserving the original defensible control, not proving it is the best possible
+startup or the lowest-error method in every metric.
+
+\subsection{Why alignment can change the apparent conclusion}
+A different initial gravity direction can rotate the same underlying integrated
+path. A full SE(3) fit can absorb that fixed rotation: Urban's matched-interval
+SE3 ATE is essentially identical for both initializers. Yaw-only alignment
+preserves the distinction between vertical and horizontal directions, so height
+and gravity-sensitive errors expose a difference. An initialization improvement
+on one reference is not automatically reduced intrinsic gyro or Doppler drift.
+
+The reference supplies RTK antenna positions, not independent attitude truth.
+Fix-quality metadata, altitude datum and antenna--IMU offset remain uncertain.
+Yaw inferred from a stationary initial segment is unobservable. The predeclared
+common-40-second Loop interval began during a stop, so its initial-gauge drift
+metrics cannot be treated as reliable accuracy evidence. The disclosed moving
+common-20-second comparison above is secondary diagnostic reporting, not a new
+selection rule. No scale fitting or estimator-dependent reference cleaning is used.
+
+\newpage
+\section{6. What is established, and what remains unresolved}
+\subsection{Scan-level success is not trajectory success}
+All 1,513 Urban scans met the 200-iteration Cauchy rule. Loop met it on 5,101 of
+5,180 scans; 79 failed strict termination. The first failure was scan 3131,
+about 208.7 s after radar start. Full frozen admission therefore failed before
+trajectory integration. The Loop figures and table concern only the admitted
+prefix through scan 3130. A 98.475\% scan-convergence fraction is not a statement
+of full trajectory availability.
+
+Three post-test examples converged with additional iterations and tiny velocity
+changes. They suggest sensitivity of the strict numerical termination rule in
+those examples; they do not prove all rejected scans are accurate. The extra
+iterations were not applied to the frozen trajectory protocol. Separately, even
+accepted Cauchy fits can exhibit large speed disagreement or a wrong consensus.
+Robustness to outliers and operational failure handling both need evidence.
+
+\subsection{Why height and heading drift persist}
+Small attitude changes rotate a large forward velocity into a false vertical or
+lateral component. For illustration, 5 m/s with a sustained $0.5^\circ$ pitch error
+creates about 0.044 m/s false height velocity, or 4.4 m in 100 s. Weak elevation
+geometry, structured radar contamination, gyro bias, mounting, timing and reference
+error can all contribute. Our diagnostics do not uniquely identify one cause.
+
+Trials of continued tilt aiding, inertial coasting, constant bias correction,
+finite vehicle constraints, calibration/timing corrections and ESKF variations
+produced mixed or negative transfer evidence. None is silently part of the
+current baseline. The engineering uncertainty model does not establish complete
+statistical consistency. Full 3D odometry remains unsolved; reporting XY only
+leaves the same x/y errors and does not repair scan admission. The current
+research round is closed and ESKF work is deferred.
+
+\subsection{Plain-language answers to common questions}
+\begin{description}[style=nextline]
+\item[Does Cauchy find the stationary objects?]
+It downweights disagreement with the current static-scene fit. It provides no
+semantic moving-object labels and can accept a coherent wrong solution.
+\item[Would five seconds of stopped data estimate bias better?]
+A verified standstill would support a different initialization, including gyro
+bias estimation under suitable assumptions. These MSC starts are moving, so that
+is not what the current implementation does.
+\item[Can we just increase the window or ignore height?]
+Longer startup adds delay and did not transfer as a general improvement. Removing
+height from reporting leaves horizontal positions unchanged.
+\item[What is the defensible current claim?]
+We have a reproducible radar/raw-gyro baseline, controlled comparisons and
+explicitly documented failures. We do not have universally accurate navigation.
+\end{description}
+
+\subsection{Traceable sources and review scope}
+\footnotesize
+\begin{itemize}
+\item Code under \path{src/dsp_project/}: \texttt{velocity.py}, \texttt{mscrad4r.py},
+\texttt{trajectory.py}, \texttt{tilt\_aiding.py}, \texttt{evaluation.py}.
+Runner: \path{scripts/evaluate_msc_radar_imu.py}.
+\item Configuration: \path{configs/msc_radar_imu_candidate.json}, base settings and
+selected baseline method. Its historical ``validation pending'' label is superseded by closure.
+\item Results under \path{results/}: \path{20261117-msc-initialization-02/},
+\path{20261117-msc-loop-supported-prefix-01/}, and the authoritative
+\path{20261117-msc-study-closure-01/findings.md}.
+\end{itemize}
+Paths are research-root relative. Hashes accompany this review. No research code,
+settings or data changed. The diary records 104 tests at closure; no new full
+suite execution is claimed here. General loss convention:
+\href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html}{SciPy least\_squares documentation}
+(Cauchy loss and soft scale, checked 17 November 2026). This is a mathematical
+reference: our solver uses explicit IRLS and NumPy linear least squares.
+\end{document}

@@ -1,0 +1,9 @@
+# Development ablations fixed before inspecting their trajectory results.
+tilt_gain = 0.2
+max_tilt_correction_deg = 0.5
+noise_density_multiplier = 10.0
+dropout_durations_s = [0.5, 2.0, 5.0]
+dropout_moving_quantiles = [0.3333333333, 0.6666666667]
+dropout_motion_threshold_m_s = 1.0
+dropout_baseline_age_limit_s = 6.0 # stress only; nominal limit remains 0.6 s
+dropout_recovery_s = 5.0

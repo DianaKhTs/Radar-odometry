@@ -1,0 +1,29 @@
+{
+  "version": "msc-bounded-initialization-v1",
+  "startup_s": [
+    5,
+    10,
+    20,
+    40
+  ],
+  "windows_s": [
+    1,
+    2
+  ],
+  "common_startup_s": 40,
+  "max_nfev": 100,
+  "max_scaled_condition": 10000,
+  "selection": {
+    "maximum_startup_s": 20,
+    "increment_ratio": 0.9,
+    "height_ratio": 0.9,
+    "ate_ratio": 1.05,
+    "endpoint_ratio": 1.1,
+    "endpoint_allowance_m": 0.5,
+    "policy": "Require valid fit, >=10% common-interval local and height improvement, bounded ATE/endpoint degradation, and both 1/2-s window variants to pass. Prefer shortest admissible startup; otherwise retain original five-second baseline. No calibration from reference. Full-prefix gravity is also eligible under these same metric/delay criteria; its original sensor-only gates apply without nuisance-window replication. Prefer the simpler no-offset fit at equal startup.",
+    "clarification": "First implementation accidentally checked nuisance candidates only. Full-prefix family explicitly included before fresh-reference access; unchanged numeric criteria. Preliminary run retained, no hidden retuning."
+  },
+  "inference": "Raw radar and IMU only; zero gyro bias. Fitted accel offset is a gravity-initialization nuisance only, never a certified bias. Supplied sequence extrinsics and zero time shift. No post-start tilt updates/coasting. Existing frozen covariance and rejection thresholds unchanged.",
+  "comparison": "Five-second control propagated to each startup; single full-prefix gravity and bounded free-accel-offset gravity fit receive identical available prefixes. All reported common scores use identical >=40-s IMU/reference samples. Native-start scores are descriptive and not directly ranked. Delay includes first available full timestamp support; no pre-start trajectory claim. RTK loaded only after inference checkpoint.",
+  "validation": "Choose on consumed Urban A0, freeze before scoring Loop A0. No fresh-reference retuning. Original five-second candidate remains an unchanged regression control."
+}

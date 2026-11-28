@@ -1,0 +1,123 @@
+{
+  "version": "candidate-v1-coasting-development",
+  "role": "Separate development extension; does not replace frozen candidate-v1",
+  "initialization_policy": "first certified full 5-second stationary window at a fresh radar timestamp",
+  "stationarity": {
+    "window_s": 2.0,
+    "entry_duration_s": 1.0,
+    "max_radar_age_s": 0.2,
+    "initialization_end_s": 10.0,
+    "initialization_window_s": 5.0,
+    "radar_chi2_gate": 16.266236,
+    "max_mean_horizontal_speed_m_s": 0.03,
+    "horizontal_upper_bound_m_s": 0.15,
+    "max_vertical_std_m_s": 0.25,
+    "gyro_std_limit_rad_s": 0.01,
+    "mean_rate_limit_rad_s": 0.005,
+    "accel_block_std_limit_m_s2": 0.1,
+    "gyro_correlation_s": 0.5,
+    "gyro_mean_std_floor_rad_s": 0.001,
+    "accel_mean_std_floor_m_s2": 0.02,
+    "accel_bias_prior_std_m_s2": 0.1,
+    "initial_yaw_std_deg": 5.0,
+    "update_interval_s": 2.0,
+    "zero_velocity_std_m_s": [
+      0.03,
+      0.03,
+      0.05
+    ]
+  },
+  "tilt": {
+    "window_s": 2.0,
+    "update_interval_s": 2.0,
+    "max_radar_gap_s": 0.2,
+    "max_imu_gap_s": 0.03,
+    "gravity_tolerance_m_s2": 0.4,
+    "force_floor_m_s2": 0.1,
+    "max_tilt_std_deg": 1.5,
+    "tilt_gain": 0.2,
+    "max_correction_deg": 0.5
+  },
+  "eskf": {
+    "accel_density": 0.01,
+    "gyro_density": 0.0003,
+    "gyro_bias_rw": 1e-05,
+    "accel_bias_rw": 0.001,
+    "nis_gate": 16.266236
+  },
+  "covariance": {
+    "floor_variance_m2_s2": [
+      0.0003619306934653442,
+      0.001816668465805305,
+      0.0
+    ],
+    "inflation": 1.0533136275185828,
+    "cauchy_scale_m_s": 0.25,
+    "model": "conditional Doppler/bearing propagation, fixed Cauchy weights; no covariance refitting"
+  },
+  "baseline": {
+    "operational_max_radar_age_s": 0.6,
+    "stress_max_radar_age_s": 6.0,
+    "imu_max_gap_s": 0.03,
+    "gravity_m_s2": 9.80665,
+    "velocity_hold": "radar axes; full SO3 gyro and lever correction"
+  },
+  "methods": [
+    "radar_gyro",
+    "compensated",
+    "eskf_1",
+    "eskf_10"
+  ],
+  "outages": {
+    "durations_s": [
+      0.5,
+      2.0,
+      5.0
+    ],
+    "moving_quantiles": [
+      0.3333333333333333,
+      0.6666666666666666
+    ],
+    "speed_threshold_m_s": 1.0,
+    "recovery_s": 5.0
+  },
+  "evaluation": {
+    "point": "MTi IMU origin",
+    "alignment": "single SE3 without scale for ATE; initial-pose drift/heading; RPE 1/10 s",
+    "reference": "existing unmodified TLS; reject gaps >0.2 s",
+    "selection": "no candidate tuning on a fresh test"
+  },
+  "tilt_window_policy": "full two-second support; no raw gap >0.2 s; no window overlapping initialization",
+  "density_development": {
+    "all_multipliers": [
+      1,
+      3,
+      10,
+      30
+    ],
+    "individual_white_multipliers": [
+      3,
+      10,
+      30
+    ],
+    "all10_bias_multipliers": [
+      1,
+      30
+    ],
+    "update_spacing_s": [
+      0.2,
+      0.5
+    ],
+    "anisotropic_proxy_multiplier": 10,
+    "stop_mode": "gyro only; separate x10 ablation",
+    "policy": "predeclared bounded development cases; no automatic promotion to candidate-v1"
+  },
+  "coasting_extension": {
+    "start_age_s": 0.6,
+    "maximum_age_s": 6.0,
+    "initial_velocity": "held radar velocity at first unsupported IMU step",
+    "propagation": "midpoint specific force minus initialized bias plus gravity; current gyro/tilt attitude",
+    "reacquisition": "reset velocity from fresh radar; preserve position",
+    "limitations": "fixed initial accelerometer bias; short diagnostic outages only; no position recovery correction"
+  }
+}

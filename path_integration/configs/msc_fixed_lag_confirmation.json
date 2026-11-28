@@ -1,0 +1,25 @@
+{
+  "update_period_s": 0.25,
+  "maximum_endpoint_increase_fraction": 0.05,
+  "maximum_rms_increase_fraction": 0.05,
+  "policies": [
+    {
+      "name": "seed8-lag4.5-final1",
+      "history_s": 8,
+      "seed_lag_s": 4.5,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed8-lag5-final1",
+      "history_s": 8,
+      "seed_lag_s": 5,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    }
+  ],
+  "protocol": "Final-delay follow-up with a condensed past. Raise the final lag from 0.75 s after Loop B0 missed the original 5% endpoint gate. Keep same guards and data.",
+  "refinement": "If robust seed smoothing hits its original iteration cap, use quadratic seed smoothing for that tick. Condensed policies summarize discarded final-smoother measurements. Both refinements tested separately after initial prefixes."
+}

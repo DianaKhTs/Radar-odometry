@@ -1,0 +1,313 @@
+{
+  "version": "msc-calibration-development-v1",
+  "role": "Conditional sensor-only calibration/timing diagnostics; no ESKF or automatic correction",
+  "blocks_s": {
+    "first": [
+      6.0,
+      50.0
+    ],
+    "second": [
+      52.0,
+      98.0
+    ]
+  },
+  "max_lag_s": 0.2,
+  "timing_grid_s": [
+    -0.2,
+    -0.175,
+    -0.15,
+    -0.125,
+    -0.1,
+    -0.075,
+    -0.05,
+    -0.025,
+    0.0,
+    0.025,
+    0.05,
+    0.075,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2
+  ],
+  "profiles": [
+    {
+      "name": "first_0.5s_accel0",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": false
+    },
+    {
+      "name": "first_0.5s_accel1",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true
+    },
+    {
+      "name": "first_2s_accel0",
+      "side": "first",
+      "window_s": 2.0,
+      "radar": "cauchy",
+      "accel_bias": false
+    },
+    {
+      "name": "first_2s_accel1",
+      "side": "first",
+      "window_s": 2.0,
+      "radar": "cauchy",
+      "accel_bias": true
+    },
+    {
+      "name": "first_0.5s_ransac",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "ransac_0",
+      "accel_bias": true
+    },
+    {
+      "name": "second_0.5s_accel0",
+      "side": "second",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": false
+    },
+    {
+      "name": "second_0.5s_accel1",
+      "side": "second",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true
+    },
+    {
+      "name": "second_2s_accel0",
+      "side": "second",
+      "window_s": 2.0,
+      "radar": "cauchy",
+      "accel_bias": false
+    },
+    {
+      "name": "second_2s_accel1",
+      "side": "second",
+      "window_s": 2.0,
+      "radar": "cauchy",
+      "accel_bias": true
+    },
+    {
+      "name": "second_0.5s_ransac",
+      "side": "second",
+      "window_s": 0.5,
+      "radar": "ransac_0",
+      "accel_bias": true
+    }
+  ],
+  "fits": [
+    {
+      "name": "first_nominal",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": false,
+      "time": false,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "first_time",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": false,
+      "time": true,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "first_rotation",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": true,
+      "time": false,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "first_rotation_time",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": true,
+      "time": true,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "first_lever",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": false,
+      "time": false,
+      "lever": true,
+      "gyro_bias": false
+    },
+    {
+      "name": "first_all",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": true,
+      "time": true,
+      "lever": true,
+      "gyro_bias": false
+    },
+    {
+      "name": "second_nominal",
+      "side": "second",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": false,
+      "time": false,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "second_time",
+      "side": "second",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": false,
+      "time": true,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "second_rotation",
+      "side": "second",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": true,
+      "time": false,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "second_rotation_time",
+      "side": "second",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": true,
+      "time": true,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "second_lever",
+      "side": "second",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": false,
+      "time": false,
+      "lever": true,
+      "gyro_bias": false
+    },
+    {
+      "name": "second_all",
+      "side": "second",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": true,
+      "time": true,
+      "lever": true,
+      "gyro_bias": false
+    },
+    {
+      "name": "first_rotation_time_accel0",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": false,
+      "rotation": true,
+      "time": true,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "first_rotation_time_2s",
+      "side": "first",
+      "window_s": 2.0,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": true,
+      "time": true,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "first_rotation_time_ransac",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "ransac_0",
+      "accel_bias": true,
+      "rotation": true,
+      "time": true,
+      "lever": false,
+      "gyro_bias": false
+    },
+    {
+      "name": "first_rotation_time_gyro",
+      "side": "first",
+      "window_s": 0.5,
+      "radar": "cauchy",
+      "accel_bias": true,
+      "rotation": true,
+      "time": true,
+      "lever": false,
+      "gyro_bias": true
+    }
+  ],
+  "max_nfev": 35,
+  "model": "Full-rate integrated raw IMU and radar velocity; unknown constant-norm gravity; R_IR=Exp(delta_I)R_IR_nominal, ell=ell_nominal+delta_I; t_IMU=t_radar+tau",
+  "bounds": {
+    "rotation_component_deg": 2,
+    "rotation_norm_for_eligibility_deg": 2,
+    "lever_component_m": 0.25,
+    "gyro_bias_rad_s": 0.02,
+    "accel_bias_m_s2": 1
+  },
+  "repeatability_diagnostic": {
+    "time_s": 0.01,
+    "rotation_deg": 0.5,
+    "lever_m": 0.1,
+    "note": "Engineering diagnostic margins, not measured calibration precision"
+  },
+  "correction_tests": [
+    "first_time",
+    "first_rotation",
+    "first_rotation_time",
+    "first_lever"
+  ],
+  "correction_test_policy": "Eligible first-block fits only; compare common inherited attitude and calibrated gravity starts versus matched nominal nuisance fit on 52-98s; no reference fitting",
+  "physical_validation": "No correction promoted without repeatability, excitation, nuisance stability and independent validation; supplied extrinsics/frozen baseline remain unchanged",
+  "time_fit_starts_s": [
+    -0.1,
+    0.0,
+    0.1
+  ],
+  "profile_seed_policy": "Also initialize from best same-block fixed-extrinsic timing profile; choose lowest training objective. Gyro-nuisance sensitivity uses zero start only to bound cost."
+}

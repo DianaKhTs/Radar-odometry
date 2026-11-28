@@ -1,0 +1,47 @@
+{
+  "sequence": "2020-07-24-16-13-46",
+  "bag": "data/raw/radical/bags/2020-07-24-16-13-46.bag",
+  "cloud_directory": "data/processed/radical/2020-07-24-16-13-46/team_exports",
+  "frame_stride": 5,
+  "seed": 1729,
+  "methods": [
+    "ols",
+    "cauchy",
+    "ransac"
+  ],
+  "supports": [
+    "all",
+    "coherence_0p6",
+    "coherence_0p8"
+  ],
+  "minimum_range_m": 1.0,
+  "far_range_m": 8.0,
+  "minimum_points": 8,
+  "maximum_condition": 20.0,
+  "cauchy_scale_m_s": 0.4800833129250555,
+  "consensus_threshold_m_s": 0.6001041411563194,
+  "maximum_iterations": 100,
+  "ransac_trials": 48,
+  "maximum_radar_gap_s": 0.25,
+  "maximum_gyro_gap_s": 0.03,
+  "assumed_vertical_gyro_axis": 1,
+  "assumed_yaw_sign": -1,
+  "timing_offsets_s": [
+    -0.2,
+    -0.1,
+    0.0,
+    0.1,
+    0.2
+  ],
+  "lever_arm_sensitivity_m": [
+    -0.5,
+    0.0,
+    0.5
+  ],
+  "visual_pair_count": 12,
+  "notes": "Exploratory follow-up motivated by zero-Doppler/angle disagreement. Thresholds 0.6 and 0.8 are engineering ablations, fixed before this run. Zero-Doppler detections retained; coherence is not calibrated noise or a verified static-scene classifier. Same consumed recording, no independent accuracy validation.",
+  "coherence_supports": {
+    "coherence_0p6": 0.6,
+    "coherence_0p8": 0.8
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "sequence": "LOOP_A0",
+  "camera": "LEFT",
+  "radar_frame": "004054.pcd",
+  "radar_timestamp_ns": 1688636754132862164,
+  "camera_frame": "005406.png",
+  "camera_timestamp_ns": 1688636754142993522,
+  "timestamp_difference_ns": 10131358,
+  "next_closest_absolute_difference_ns": 39717559,
+  "source_image_folder": "https://drive.google.com/drive/folders/1O6Wb9SLKOm1Zwv-jJAcqJm4nFUvSszG-",
+  "source_image": "https://drive.google.com/file/d/1u4FaKxN2HzuYpOXvh2t5cik2kYUxPibs/view",
+  "source_timestamp_index": "https://drive.google.com/file/d/1O91HFs2hkfIB7jX3nIUtuQHjy29ywCzo/view",
+  "timestamp_index_sha256": "a134d7bb0ccee23a5e8a32b3807e2224c9aa721fe339f2f1db6436f04294f9c3",
+  "image_sha256": "bfdb22582089dc1acd61dbf55e752884da25958b8bfa570f0ffab4ada6100a2b"
+}

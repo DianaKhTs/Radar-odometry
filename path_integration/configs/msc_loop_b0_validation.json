@@ -1,0 +1,24 @@
+{
+  "sequence": "LOOP_B0",
+  "role": "Untouched estimator validation after timestamp/navigation admission screening",
+  "shared_radar_selector": "Existing cascade and spatial-support selection",
+  "fixed_tau_s": 0.3,
+  "adaptive_extra_tau_s": 0.7,
+  "calibration_cases": [
+    "zero_offset",
+    "first_stop",
+    "precalibrated"
+  ],
+  "precalibration_source": "results/20261117-msc-stop-loop-03/report.json",
+  "precalibration_guard": "Prior stop predates test; same supplied radar-to-IMU rotation and lever to absolute tolerance 1e-8. Same physical IMU and bias stability are unverified.",
+  "smoothing_cases": [
+    "raw",
+    "fixed_moderate",
+    "adaptive"
+  ],
+  "right_turn_min_deg_per_s": 5.0,
+  "moving_speed_min_m_s": 3.0,
+  "metrics": "Fixed previously defined first-2-s scoring gauge shared across methods, horizontal RMS and endpoint over RTK XY distance, 1/10 s XY displacement, right-turn course and local XY, height secondary. No tuning on B0.",
+  "startup_diagnostic_max_delay_s": 60.0,
+  "startup_diagnostic": "Only after frozen startup rejection. Use the earliest contiguous five-second window of original converged Cauchy estimates that passes the original gravity gates. Diagnostic on truncated interval, not an operational startup validation."
+}

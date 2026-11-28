@@ -1,0 +1,41 @@
+{
+  "update_period_s": 0.25,
+  "maximum_endpoint_increase_fraction": 0.05,
+  "maximum_rms_increase_fraction": 0.05,
+  "policies": [
+    {
+      "name": "seed8-lag4-final1",
+      "history_s": 8,
+      "seed_lag_s": 4,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed6-lag4-final1",
+      "history_s": 6,
+      "seed_lag_s": 4,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed4-lag4-final1",
+      "history_s": 4,
+      "seed_lag_s": 4,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed8-lag3.5-final1",
+      "history_s": 8,
+      "seed_lag_s": 3.5,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    }
+  ],
+  "protocol": "Compare shorter seed histories and a shorter seed lag while retaining the 1 s final look-ahead. Same guards, no reference-driven parameters inside estimator.",
+  "refinement": "If robust seed smoothing hits its original iteration cap, use quadratic seed smoothing for that tick. Condensed policies summarize discarded final-smoother measurements. Both refinements tested separately after initial prefixes."
+}

@@ -1,0 +1,33 @@
+{
+  "update_period_s": 0.25,
+  "maximum_endpoint_increase_fraction": 0.05,
+  "maximum_rms_increase_fraction": 0.05,
+  "policies": [
+    {
+      "name": "seed5-lag4-final1",
+      "history_s": 5,
+      "seed_lag_s": 4,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed6-lag3.5-final1",
+      "history_s": 6,
+      "seed_lag_s": 3.5,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed8-lag3-final1",
+      "history_s": 8,
+      "seed_lag_s": 3,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    }
+  ],
+  "protocol": "Bracket the smallest tested seed history and lag near the observed pass boundary. Same three recordings, cadence, final condensed stage and 5% guards.",
+  "refinement": "If robust seed smoothing hits its original iteration cap, use quadratic seed smoothing for that tick. Condensed policies summarize discarded final-smoother measurements. Both refinements tested separately after initial prefixes."
+}

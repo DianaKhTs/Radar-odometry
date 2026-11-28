@@ -1,0 +1,30 @@
+{
+  "version": "msc-stop-validation-v1",
+  "detection": {
+    "window_s": 2.0,
+    "step_s": 2.0,
+    "confirmation_s": 10.0,
+    "max_radar_age_s": 0.2,
+    "maximum_imu_gap_s": 0.03,
+    "radar_chi2_gate": 11.345,
+    "radar_speed_p95_limit_m_s": 0.2,
+    "max_mean_horizontal_speed_m_s": 0.1,
+    "horizontal_upper_bound_m_s": 0.4,
+    "max_vertical_std_m_s": 0.2,
+    "gyro_std_limit_rad_s": 0.01,
+    "mean_rate_limit_rad_s": 0.03,
+    "accel_block_std_limit_m_s2": 0.2,
+    "gyro_correlation_s": 0.2,
+    "gyro_mean_std_floor_rad_s": 0.00005,
+    "accel_mean_std_floor_m_s2": 0.02,
+    "radar_std_m_s": 0.1
+  },
+  "initial_tilt_prior_std_deg": 5.0,
+  "transverse_accel_bias_std_m_s2": 0.2,
+  "maximum_tilt_correction_deg": 10.0,
+  "gravity_m_s2": 9.80665,
+  "methods": ["control", "perp_bias", "full_bias", "perp_bias_tilt", "full_bias_tilt", "perp_bias_tilt_fullgain"],
+  "height_horizons_s": [5, 10, 30, 60, 120],
+  "validation": {"maximum_later_stop_tilt_drift_deg": 0.3, "maximum_later_stop_drift_ratio": 0.3, "maximum_xy_rms_ratio": 1.1, "maximum_1s_xy_ratio": 1.1},
+  "protocol": "Native cascade body velocity and raw IMU only for causal stop detection; no smoothed velocity, reference, AHRS or GNSS. Reuse stationarity.assess_window with engineering radar covariance0.1m/s and extra speed/gap/10s confirmation guards. Fit first confirmed10s; freeze bias/force/radial offset, validate later stops without updates. Perpendicular bias is observable through gravity consistency; full mean requires true zero angular rate. Covariance-aware tilt gain uses5deg prior and0.2m/s2 latent transverse accel bias; not calibrated confidence. Correction starts first IMU sample at/after fit end; no retrospective attitude correction. Current selected native radar hypotheses and confidence remain frozen. Reproject with corrected gyro/lever then same offline smoother; future smoothing can revise earlier positions, so whole pipeline remains offline. Height comparison uses world vertical and exact raw-acceleration integrals, no height truth input. Primary Loop comparison starts at stop activation with zero vertical velocity or radar-start sensitivity, relative height0; Urban lacks stop and uses original bootstrap radar initial velocity. Effective radial accel correction conflates gravity magnitude/scale/bias, not full3D calibration. Reference read only after all inference; unchanged fixed scoring yaw; same full and post-stop intervals. No ESKF or automatic current-model replacement."
+}

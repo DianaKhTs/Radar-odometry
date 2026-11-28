@@ -1,0 +1,10 @@
+{
+  "results/20261117-msc-recovery-lazy-01/report.json": "779940e9362ad881e2706d0ed83be90d25cc850d2b7066065ba4498a255158c2",
+  "results/20261117-msc-recovery-lazy-01/cascade.npz": "f33957990c780f28fc2bd98d362206714af3b4097b8f6961a7d302613ecee2ec",
+  "results/20261117-msc-recovery-lazy-01/cascade_native_evaluation.npz": "8a76a17ef61a37a589a574e1de7d3c846c166d7d84d627514b46b959faf4210d",
+  "results/20261117-msc-recovery-lazy-01/scan_status.csv": "63713fcfba794454663cb983be216269c049c2cc330d9d8d5e53bdba87aacf6e",
+  "results/20261117-msc-recovery-lazy-01/scan_velocities.npz": "8fc694f157bb97878263421a9d5ae926a0311807445e2d78efe7f108f829bdec",
+  "configs/msc_velocity_recovery.json": "af18fc5d9adbb61da86a8163803781d8d5472be5f07c4c31b0b00788dad99a03",
+  "data/raw/mscrad4r/LOOP_A0/4_NAVIGATION/RTK_GPS.txt": "7e98424b4bcb4077767e6b68ae0fb29a8cb40f7084677aa93cbe22e0ce8ccb64",
+  "communication/figures/cascade-trajectory/make_figures.py": "32f887976f2a05aa1880e7eb06a7656313164c470dfb7029ae3dbc14760ce103"
+}

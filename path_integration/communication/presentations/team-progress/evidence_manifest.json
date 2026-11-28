@@ -1,0 +1,23 @@
+{
+  "result_sha256": {
+    "results/20261116-baseline-study-pilot-01/report.json": "f9f685fb7f2717bdb20b263fef6659c210329fc39a97948b4a32d705bb293ced",
+    "results/20261116-baseline-study-january-01/report.json": "67a3205bfdaf18600ad49bf7e3e6edb97cbe11b5b44176ca559e5140bf87a88c",
+    "results/20261116-posttest-20231213-first-stop-01/report.json": "3872763e2ad4cc4ecb54f98ecbb0f4f523b7f45cff9a84cf8c0835fbfedc39e7",
+    "results/20261116-snail-velocity-reference-10seeds/seed-00/metrics.json": "d0bf30db0d6b81c33b3217bd28808a6a77a1e6d5a37ab189b4b8acdb2b1c3e2d",
+    "results/20261116-validation-20240113-velocity-01/metrics.json": "b222011c5f02dd629de6b45fd2d26195f7f110bd688156f27b687be75b4e5cb1",
+    "results/20261116-heldout-20231213-velocity-01/metrics.json": "850b45ddddff2eed7ee179be01ea13f1898170f0c96e089baadcd32c832d89ec",
+    "results/20261116-vertical-drift-diagnosis-03/report.json": "962bbec38b0c50b3805fc6b71217303a19e1dc2f2972029ad09aa97cd998ecd0",
+    "results/20261116-compensated-tilt-01/report.json": "ebaac077e9824a228d37cfd9542be788a1ea647901c7e7f4d280321ff405557d",
+    "results/20261116-baseline-study-pilot-01/evaluation_reference.npz": "afc598d91d816bd1cd323ea152975435b4369410b015a7eac3a3932b84dbb9a5",
+    "results/20261116-compensated-tilt-01/20231208_baseline.npz": "0bc79f49e841c814e87c9189f8ed05e18e09bab484a8fb0fdc77cad7a580e19b",
+    "results/20261116-compensated-tilt-01/20231208_compensated.npz": "7c258449caeeae97be1267521d0eb9c1e488479a8bae3cf36c73a23b9f66db3e",
+    "results/20261116-baseline-study-january-01/evaluation_reference.npz": "12cdff1244bc401fb09bf14cf522738d6c2c943c7bb4548643bc8d280b996d1d",
+    "results/20261116-compensated-tilt-01/20240113_baseline.npz": "4d072fdf26bbd7b5a348c01833e907f0addcacfa924fdaf2cd35d3e253f1f2eb",
+    "results/20261116-compensated-tilt-01/20240113_compensated.npz": "ceb3a616c345e94107d9c98cfd044be26df2c1b11c4d7e6716d3031f5f6646c0",
+    "results/20261116-posttest-20231213-first-stop-01/evaluation_reference.npz": "03d337f705e498ba238f0967a220a9a4513d53743fc3f4b1897f8ee84e7081dc",
+    "results/20261116-compensated-tilt-01/20231213_baseline.npz": "277d841b5a72848eb7c885622a9d345bc6934192778f28e87226ed421768b24c",
+    "results/20261116-compensated-tilt-01/20231213_compensated.npz": "6ef4725fd4b05c65ff66c98ee43dcbf69188725433edd38ff38955ce93984aa5"
+  },
+  "figure_script_sha256": "a3465d2d935bbf4817779d2b8606b1393b8a088d7f486022ccdb4e75838046cb",
+  "policy": "Saved outputs only. Dec 13 trajectories use post-test initialization."
+}
