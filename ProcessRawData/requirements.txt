@@ -1,2 +1,3 @@
 numpy==2.5.4
 rosbags==0.11.9
+PyYAML==6.0.2

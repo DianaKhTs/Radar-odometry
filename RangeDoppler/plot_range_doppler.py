@@ -60,7 +60,7 @@ def plot_map(input_dir: Path, output: Path, *, frame=0, mean=False,
     if peak <= 0:
         raise ValueError("Cannot plot relative dB for an all-zero map")
     with np.errstate(divide="ignore"):
-        db = 10 * (np.log10(power) - np.log10(peak))
+        db = 10 * np.log10(power / peak)
     db = np.maximum(db, -dynamic_range_db)
 
     import matplotlib
@@ -70,7 +70,7 @@ def plot_map(input_dir: Path, output: Path, *, frame=0, mean=False,
     fig, ax = plt.subplots(figsize=(10, 6), layout="constrained")
     image = ax.pcolormesh(velocity, ranges, db, shading="nearest", cmap="magma",
                           vmin=-dynamic_range_db, vmax=0, rasterized=True)
-    fig.colorbar(image, ax=ax, label="Power (dB relative to maximum in plotted region)")
+    fig.colorbar(image, ax=ax, label="Relative Range–Doppler power (dB; max=0)")
     ax.axvline(0, color="white", alpha=.4, linewidth=.8, linestyle="--")
     if mask is not None:
         rb, vb = np.nonzero(mask[np.ix_(ri, vi)])

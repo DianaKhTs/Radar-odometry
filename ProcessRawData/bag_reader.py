@@ -15,8 +15,7 @@ class ADCFrame:
     clipped_int16: int
 
 
-def read_frames(path: Path, config: RadarConfig, *, topic: str = "/radar_data",
-                start_frame: int = 0, max_frames: int = 300):
+def read_frames(path: Path, config: RadarConfig, *, topic: str = "/radar_data", start_frame: int = 0, max_frames: int = 300):
     if start_frame < 0 or max_frames <= 0:
         raise ValueError("start_frame must be nonnegative and max_frames positive")
     with Reader(path) as reader:

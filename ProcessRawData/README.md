@@ -7,17 +7,17 @@ The same code handles static and in-car recordings using the 30 m profile.
 
 ## Environment
 
-An isolated `.venv` has been created here. To recreate it:
+The isolated `.venv` is located at the project root. To recreate it:
 
 ```bash
-python3 -m venv ProcessRawData/.venv
-ProcessRawData/.venv/bin/python -m pip install -r ProcessRawData/requirements.txt
+python3 -m venv .venv
+.venv/bin/python -m pip install -r ProcessRawData/requirements.txt
 ```
 
 ## Inspect frames without saving ADC arrays
 
 ```bash
-ProcessRawData/.venv/bin/python -m ProcessRawData.inspect_adc \
+.venv/bin/python -m ProcessRawData.inspect_adc \
   2020-06-07-12-03-27.bag \
   --config radarcfg.tar \
   --config-member radarcfg/outdoor_human_rcs_30m.cfg \
@@ -62,7 +62,7 @@ supported as a normal indexed recording. No full-file checksum is performed.
 ## Verify
 
 ```bash
-ProcessRawData/.venv/bin/python -m unittest ProcessRawData.test_raw_data -v
+.venv/bin/python -m unittest ProcessRawData.test_raw_data -v
 ```
 
 Tests label every axis synthetically, check malformed inputs and unsupported

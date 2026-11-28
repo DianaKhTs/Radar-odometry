@@ -16,12 +16,9 @@ def window_coefficients(samples: int, window: str) -> np.ndarray:
     raise ValueError(f"Unsupported window: {window}")
 
 
-def compute_range_fft(adc: np.ndarray, *, n_fft: int | None = None,
-                      window: str = "none", remove_sample_mean: bool = False) -> np.ndarray:
+def compute_range_fft(adc: np.ndarray, *, n_fft: int | None = None, window: str = "none",
+                      remove_sample_mean: bool = False) -> np.ndarray:
     """Return complex64 [loop, TX, RX, range_bin], unshifted and unnormalized.
-
-    Optional mean removal operates over fast time independently for each chirp
-    and RX. It is not slow-time static-clutter removal. No calibration is applied.
     """
     data = np.asarray(adc)
     if data.ndim != 4 or min(data.shape) < 1 or not np.iscomplexobj(data):
@@ -38,8 +35,7 @@ def compute_range_fft(adc: np.ndarray, *, n_fft: int | None = None,
     return np.fft.fft(data * coefficients, n=n_fft, axis=-1).astype(np.complex64)
 
 
-def range_axes(samples: int, n_fft: int, sample_rate_hz: float,
-               slope_hz_per_s: float) -> dict:
+def range_axes(samples: int, n_fft: int, sample_rate_hz: float, slope_hz_per_s: float) -> dict:
     """Full complex-1x, unsigned IF axis; also expose signed FFT frequencies.
 
     For positive slope and the exporter's I+jQ convention, bin k maps to

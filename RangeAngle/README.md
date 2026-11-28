@@ -154,7 +154,9 @@ alias order changes inter-TX phase and can corrupt angle. `--alias-order K` adds
 K/same_TX_interval to every selected frequency for a diagnostic hypothesis and
 updates reported velocities consistently. It is not an alias solver; different
 targets may need different orders. Default K=0 is an unverified assumption.
-`--no-tx-compensation` supports an explicit diagnostic comparison only.
+The command-line pipeline always applies TX timing compensation. The internal
+processing API retains its compensation switch for controlled tests and
+diagnostic comparisons.
 
 ## Outputs
 

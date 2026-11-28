@@ -1,10 +1,10 @@
-"""Run ADC -> Range FFT -> Range-Doppler -> separate Bartlett/Capon clouds."""
+"""Launch sequential Python pipeline stages defined in YAML."""
 import argparse
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json
-import math
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import sys
@@ -18,98 +18,117 @@ class Stage:
     name: str
     output: str
     command: list[str]
+    plot_command: list[str] | None = None
+    plot_output: str | None = None
 
 
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--bag", type=Path, default=ROOT / "2020-07-24-16-13-46.bag")
-    p.add_argument("--config", type=Path, default=ROOT / "radarcfg.tar")
-    p.add_argument("--config-member", default="radarcfg/outdoor_human_rcs_30m.cfg",
-                   help="Use an empty string for an extracted .cfg")
-    p.add_argument("--output-root", type=Path, default=ROOT / "PipelineRuns/in_car_all")
-    p.add_argument("--start-frame", type=int, default=0)
-    p.add_argument("--max-frames", type=int, help="Omit to process all remaining radar frames")
-    p.add_argument("--range-window", choices=["none", "hann", "hamming"], default="none")
-    p.add_argument("--doppler-window", choices=["none", "hann", "hamming"], default="none")
-    p.add_argument("--training", nargs=2, type=int, default=[8, 4], metavar=("RANGE", "DOPPLER"))
-    p.add_argument("--guard", nargs=2, type=int, default=[2, 1], metavar=("RANGE", "DOPPLER"))
-    p.add_argument("--pfa", type=float, default=1e-4)
-    p.add_argument("--velocity-sign", type=int, choices=[-1, 1], default=1)
-    p.add_argument("--alias-order", type=int, default=0)
-    p.add_argument("--array-config", type=Path, default=ROOT / "RangeAngle/iwr1443_nominal.json")
-    p.add_argument("--capon-block-length", type=int, default=4)
-    p.add_argument("--diagonal-loading", type=float, default=.01)
-    p.add_argument("--max-condition", type=float, default=1e8)
-    p.add_argument("--dry-run", action="store_true", help="Validate inputs and print commands without creating outputs")
+    p.add_argument("pipeline", nargs="?", type=Path, default=ROOT / "pipeline.yaml")
+    p.add_argument("--dry-run", action="store_true")
     return p
 
 
-def prepare(args):
-    # Lazy imports keep --help usable before dependencies are installed.
+def resolve(base, value):
+    path = Path(value)
+    return (path if path.is_absolute() else base / path).resolve()
+
+
+def command(spec, context, cwd):
+    if ("module" in spec) == ("script" in spec):
+        raise ValueError("Each command needs exactly one module or script")
+    if "module" in spec:
+        result = [sys.executable, "-m", spec["module"]]
+    else:
+        script = resolve(cwd, spec["script"])
+        if not script.is_file():
+            raise ValueError(f"Script missing: {script}")
+        result = [sys.executable, str(script)]
+    args = spec.get("args", [])
+    if not isinstance(args, list):
+        raise ValueError("Command args must be a YAML list")
+    for arg in args:
+        if not isinstance(arg, (str, int, float)) or isinstance(arg, bool):
+            raise ValueError("Arguments must be strings or numbers")
+        try:
+            result.append(str(arg).format_map(context))
+        except KeyError as exc:
+            raise ValueError(f"Unknown argument placeholder: {exc}") from exc
+    return result
+
+
+def prepare(path):
+    import yaml
     from rosbags.rosbag1 import Reader
     from ProcessRawData.radar_config import load_config
-    from RangeAngle.beamforming import load_array
-    from RangeDoppler.doppler import doppler_axes
-    from RangeDoppler.cfar import ca_cfar_2d
-    import numpy as np
 
-    args.bag, args.config, args.array_config, args.output_root = (
-        path.resolve() for path in (args.bag, args.config, args.array_config, args.output_root))
-    for path in (args.bag, args.config, args.array_config):
-        if not path.is_file():
-            raise ValueError(f"Input file missing: {path}")
-    if args.output_root.exists():
-        raise FileExistsError(f"Output root already exists; choose a new --output-root: {args.output_root}")
-    if args.start_frame < 0 or (args.max_frames is not None and args.max_frames < 1):
-        raise ValueError("start-frame must be nonnegative; max-frames must be positive")
-    if not math.isfinite(args.diagonal_loading) or args.diagonal_loading <= 0 or not math.isfinite(args.max_condition) or args.max_condition <= 1:
-        raise ValueError("Require positive diagonal loading and max-condition > 1")
-    cfg = load_config(args.config, args.config_member or None)
-    if args.capon_block_length < 1 or cfg.loops % args.capon_block_length:
-        raise ValueError("Capon block length must be positive and divide the loop count")
-    axes = doppler_axes(cfg.metadata(), cfg.loops)
-    load_array(args.array_config, cfg.metadata(), axes["wavelength_m"])
-    ca_cfar_2d(np.zeros((cfg.adc_samples, cfg.loops)), training=tuple(args.training),
-               guard=tuple(args.guard), pfa=args.pfa, looks=len(cfg.tx_ids)*len(cfg.rx_ids))
-    with Reader(args.bag) as bag:
-        radar = [c for c in bag.connections if c.topic == "/radar_data"]
-        if not radar or any(c.msgtype != "mmWave/msg/data_frame" or c.msgdef.data.strip() != "int16[] data" for c in radar):
+    path = path.resolve()
+    text = path.read_text()
+    config = yaml.safe_load(text)
+    if not isinstance(config, dict) or config.get("version") != 1:
+        raise ValueError("Expected a YAML mapping with version: 1")
+    cwd = resolve(path.parent, config["directories"].get("working", "."))
+    root = resolve(cwd, config["directories"]["output"])
+    if not cwd.is_dir():
+        raise ValueError(f"Working directory missing: {cwd}")
+    if root.exists():
+        raise FileExistsError(f"Output root already exists: {root}")
+    context = dict(config.get("parameters", {}))
+    for name, value in config["inputs"].items():
+        context[name] = str(resolve(cwd, value))
+        if not Path(context[name]).is_file():
+            raise ValueError(f"Input missing: {context[name]}")
+    load_config(Path(context["radar_config"]))
+    selection = config.get("selection", {})
+    start = selection.get("start_frame", 0)
+    limit = selection.get("max_frames")
+    if type(start) is not int or start < 0 or (limit is not None and (type(limit) is not int or limit < 1)):
+        raise ValueError("Require nonnegative start_frame and positive max_frames or null")
+    with Reader(Path(context["bag"])) as bag:
+        connections = [c for c in bag.connections if c.topic == "/radar_data"]
+        if not connections or any(c.msgtype != "mmWave/msg/data_frame" or c.msgdef.data.strip() != "int16[] data" for c in connections):
             raise ValueError("Bag must contain the supported /radar_data schema")
-        total = sum(c.msgcount for c in radar)
-    remaining = total - args.start_frame
-    if remaining < 1:
-        raise ValueError(f"start-frame {args.start_frame} is outside {total} radar frames")
-    count = remaining if args.max_frames is None else min(args.max_frames, remaining)
-    root = args.output_root
-    adc, ranges, doppler = root / "adc", root / "range_fft", root / "range_doppler"
-    common = ["--max-frames", str(count)]
+        total = sum(c.msgcount for c in connections)
+    if start >= total:
+        raise ValueError(f"start_frame {start} is outside {total} frames")
+    count = min(limit, total-start) if limit is not None else total-start
+    frame = selection.get("plot_frame")
+    frame = start + min(215, count-1) if frame is None else frame
+    if type(frame) is not int or not start <= frame < start+count:
+        raise ValueError("plot_frame must be within the selected interval")
+    context.update(output_root=str(root), start_frame=start, frame_count=count, plot_frame=frame)
+    specs = config["stages"]
+    if not isinstance(specs, list) or not specs:
+        raise ValueError("stages must be a nonempty list")
+    stages, names, outputs = [], set(), set()
+    for spec in specs:
+        name = spec["name"]
+        if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", name) or name in names:
+            raise ValueError(f"Invalid or duplicate stage name: {name}")
+        names.add(name)
+        output = resolve(root, spec["output"])
+        if output == root or not output.is_relative_to(root) or output in outputs:
+            raise ValueError(f"Stage output must be unique and inside output root: {output}")
+        outputs.add(output)
+        local = {**context, "output": str(output)}
+        process = command(spec, local, cwd)
+        plot_cmd = plot_output = None
+        if spec.get("plot"):
+            plot_output = resolve(root, spec["plot"]["output"])
+            if plot_output == root or not plot_output.is_relative_to(root) or plot_output in outputs:
+                raise ValueError(f"Invalid or duplicate plot output: {plot_output}")
+            outputs.add(plot_output)
+            plot_cmd = command(spec["plot"], {**local, "plot_output": str(plot_output)}, cwd)
+        stages.append(Stage(name, str(output), process, plot_cmd,
+                            str(plot_output) if plot_output else None))
+        context[f"{name}_output"] = str(output)
+    return cwd, root, context, total, count, start, stages, text
 
-    def command(module, *options):
-        return [sys.executable, "-m", module, *map(str, options)]
 
-    adc_command = command("ProcessRawData.inspect_adc", args.bag, "--config", args.config,
-                          "--start-frame", args.start_frame, *common, "--output", adc)
-    if args.config_member:
-        adc_command += ["--config-member", args.config_member]
-    stages = [Stage("adc", str(adc), adc_command),
-              Stage("range_fft", str(ranges), command("RangeFFT.process_range_fft", adc,
-                    "--window", args.range_window, *common, "--output", ranges)),
-              Stage("range_doppler", str(doppler), command("RangeDoppler.process_range_doppler", ranges,
-                    "--window", args.doppler_window, "--training", *args.training,
-                    "--guard", *args.guard, "--pfa", args.pfa, "--velocity-sign", args.velocity_sign,
-                    *common, "--output", doppler))]
-    for method in ("bartlett", "capon"):
-        output = root / f"points_{method}"
-        stages.append(Stage(f"points_{method}", str(output), command("RangeAngle.process_range_angle",
-            doppler, "--method", method, "--array-config", args.array_config,
-            "--alias-order", args.alias_order, "--capon-block-length", args.capon_block_length,
-            "--diagonal-loading", args.diagonal_loading, "--max-condition", args.max_condition,
-            *common, "--output", output)))
-    return total, count, stages
-
-
-def run(stages, root, *, bag, total, count, start_frame):
+def run(stages, root, *, bag, total, count, start_frame, cwd=ROOT, config_text=None):
     root.mkdir(parents=True, exist_ok=False)
+    if config_text is not None:
+        (root / "pipeline.yaml").write_text(config_text)
     logs = root / "logs"
     logs.mkdir()
     manifest = {"status": "running", "bag": str(bag), "python": sys.executable,
@@ -133,10 +152,16 @@ def run(stages, root, *, bag, total, count, start_frame):
         started = time.monotonic()
         try:
             with log.open("x") as stream:
-                subprocess.run(stage.command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, check=True)
+                subprocess.run(stage.command, cwd=cwd, stdout=stream, stderr=subprocess.STDOUT, check=True)
             metadata = json.loads((Path(stage.output) / "metadata.json").read_text())
             if metadata["frames"] != count:
                 raise ValueError(f"Stage exported {metadata['frames']} frames; expected {count}")
+            if stage.plot_command:
+                with log.open("a") as stream:
+                    subprocess.run(stage.plot_command, cwd=cwd, stdout=stream,
+                                   stderr=subprocess.STDOUT, check=True)
+                if not Path(stage.plot_output).is_file():
+                    raise ValueError(f"Visualization missing: {stage.plot_output}")
         except (Exception, KeyboardInterrupt) as exc:
             record["status"] = manifest["status"] = "interrupted" if isinstance(exc, KeyboardInterrupt) else "failed"
             record["error"] = str(exc) or type(exc).__name__
@@ -149,26 +174,29 @@ def run(stages, root, *, bag, total, count, start_frame):
         print(f"  Completed in {record['elapsed_s']:.1f}s", flush=True)
     manifest["status"] = "complete"
     save()
-    print(f"Bartlett cloud: {root / 'points_bartlett/points.csv'}")
-    print(f"Capon cloud:    {root / 'points_capon/points.csv'}")
+    for stage in stages:
+        print(f"{stage.name}: {stage.output}")
 
 
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
-        total, count, stages = prepare(args)
-        print(f"Selected {count}/{total} radar frames, starting at {args.start_frame}.", flush=True)
+        cwd, root, context, total, count, start, stages, text = prepare(args.pipeline)
+        print(f"Selected {count}/{total} frames, starting at {start}.")
         if args.dry_run:
             for stage in stages:
                 print(shlex.join(stage.command))
+                if stage.plot_command:
+                    print(shlex.join(stage.plot_command))
             return 0
-        run(stages, args.output_root, bag=args.bag, total=total, count=count, start_frame=args.start_frame)
+        run(stages, root, bag=Path(context["bag"]), total=total, count=count,
+            start_frame=start, cwd=cwd, config_text=text)
         return 0
     except KeyboardInterrupt:
-        print("Interrupted. Partial files and logs retained; use a fresh output root for another run.", file=sys.stderr)
+        print("Interrupted; partial outputs and logs retained.", file=sys.stderr)
         return 130
     except Exception as exc:
-        print(f"Pipeline stopped: {exc}\nNo later stages were run. Check the stage log/run_manifest.json if created.", file=sys.stderr)
+        print(f"Pipeline stopped: {exc}", file=sys.stderr)
         return 1
 
 

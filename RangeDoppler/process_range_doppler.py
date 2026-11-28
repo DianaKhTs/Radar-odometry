@@ -8,10 +8,7 @@ from .doppler import compute_doppler, doppler_axes
 from .cfar import ca_cfar_2d
 
 
-def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None,
-                      window="none", remove_clutter=False, training=(8, 4),
-                      guard=(2, 1), pfa=1e-4, looks=None, group_peaks=True,
-                      velocity_sign=1):
+def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None, window="none", remove_clutter=False, training=(8, 4), guard=(2, 1), pfa=1e-4, looks=None, group_peaks=True,velocity_sign=1):
     if max_frames <= 0 or velocity_sign not in (-1, 1):
         raise ValueError("Require positive frame limit and velocity_sign +/-1")
     meta = json.loads((input_dir / "metadata.json").read_text())
@@ -21,6 +18,7 @@ def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None,
     cfg = meta["input_metadata"]
     if len(shape) != 4 or shape[:3] != tuple(cfg["shape"][:3]):
         raise ValueError("Range cube dimensions disagree with acquisition metadata")
+    
     n_fft = shape[0] if n_fft is None else n_fft
     axes = doppler_axes(cfg, n_fft)
     looks = shape[1] * shape[2] if looks is None else looks
@@ -32,8 +30,7 @@ def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None,
     if not paths or len(paths) != meta["frames"]:
         raise ValueError("No frames or incomplete RangeFFT export")
     # Validate stencil, options and threshold before creating the output directory.
-    ca_cfar_2d(np.zeros((shape[-1], n_fft)), training=training, guard=guard,
-               pfa=pfa, looks=looks, group_peaks=group_peaks)
+    ca_cfar_2d(np.zeros((shape[-1], n_fft)), training=training, guard=guard, pfa=pfa, looks=looks, group_peaks=group_peaks)
     compute_doppler(np.zeros(shape, np.complex64), n_fft=n_fft, window=window)
     output_dir.mkdir(parents=True, exist_ok=False)
     count, total_detections, first, previous, zero_peak_frames = 0, 0, None, None, 0
@@ -48,8 +45,7 @@ def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None,
             if previous is not None and timestamp <= previous:
                 raise ValueError("Non-increasing timestamps")
             cube, power = compute_doppler(data, n_fft=n_fft, window=window, remove_clutter=remove_clutter)
-        mask, noise, threshold, valid, alpha = ca_cfar_2d(
-            power, training=training, guard=guard, pfa=pfa, looks=looks, group_peaks=group_peaks)
+        mask, noise, threshold, valid, alpha = ca_cfar_2d(power, training=training, guard=guard, pfa=pfa, looks=looks, group_peaks=group_peaks)
         rb, db = np.nonzero(mask)
         with np.errstate(divide="ignore"):
             ratio_db = 10 * (np.log10(power[rb, db]) - np.log10(noise[rb, db]))
@@ -96,12 +92,11 @@ def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None,
     (output_dir / "metadata.json").write_text(json.dumps(report, indent=2) + "\n")
     return report
 
-
-def main():
+def parse_args():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("input", type=Path)
     p.add_argument("--output", type=Path, required=True)
-    p.add_argument("--max-frames", type=int, default=300)
+    p.add_argument("--max-frames", type=int)
     p.add_argument("--n-fft", type=int)
     p.add_argument("--window", choices=["none", "hann", "hamming"], default="none")
     p.add_argument("--remove-clutter", action="store_true")
@@ -111,7 +106,10 @@ def main():
     p.add_argument("--looks", type=int, help="Independent gamma looks; default TX*RX, use 1 for conservative exponential model")
     p.add_argument("--no-peak-grouping", action="store_true")
     p.add_argument("--velocity-sign", type=int, choices=[-1, 1], default=1)
-    a = p.parse_args()
+    return p.parse_args()
+
+def main():
+    a = parse_args()
     report = process_directory(a.input, a.output, max_frames=a.max_frames, n_fft=a.n_fft,
                                window=a.window, remove_clutter=a.remove_clutter,
                                training=tuple(a.training), guard=tuple(a.guard), pfa=a.pfa,

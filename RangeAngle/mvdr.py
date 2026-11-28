@@ -21,7 +21,7 @@ def reconstruct_slow_time(cube, loops):
 
 
 def training_snapshots(slow_time, frequency_hz, interval_s, tx_offsets_s,
-                       correction, *, block_length=4, window="none", compensate=True):
+                       correction, *, block_length=4, window="none"):
     """Return [snapshot,TX,RX] and conservative effective snapshot count.
 
     Demodulate target fD, block-average actual same-range loops, apply channel
@@ -48,8 +48,7 @@ def training_snapshots(slow_time, frequency_hz, interval_s, tx_offsets_s,
     demodulated = data * np.exp(-2j*np.pi*frequency_hz*interval_s*np.arange(loops))[:, None, None]
     snapshots = demodulated.reshape(-1, block_length, *data.shape[1:]).sum(1)[keep] / sums[keep, None, None]
     snapshots *= correction
-    if compensate:
-        snapshots = compensate_tx(snapshots, np.full(len(snapshots), frequency_hz), tx_offsets_s)
+    snapshots = compensate_tx(snapshots, np.full(len(snapshots), frequency_hz), tx_offsets_s)
     v = variances[keep]
     effective = min(float(len(v)), float(v.sum()**2 / np.sum(v**2)))
     return snapshots, effective

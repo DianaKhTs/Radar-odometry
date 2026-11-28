@@ -7,9 +7,7 @@ import numpy as np
 from .range_fft import compute_range_fft, range_axes, window_coefficients
 
 
-def process_directory(input_dir: Path, output_dir: Path, *, max_frames: int = 300,
-                      window: str = "none", n_fft: int | None = None,
-                      remove_sample_mean: bool = False) -> dict:
+def process_directory(input_dir: Path, output_dir: Path, *, max_frames: int = 300, window: str = "none", n_fft: int | None = None, remove_sample_mean: bool = False) -> dict:
     if max_frames <= 0:
         raise ValueError("max_frames must be positive")
     metadata = json.loads((input_dir / "metadata.json").read_text())
@@ -49,9 +47,7 @@ def process_directory(input_dir: Path, output_dir: Path, *, max_frames: int = 30
         previous = timestamp
         count += 1
     with (output_dir / "range_axis.npz").open("xb") as stream:
-        np.savez_compressed(stream, **axes,
-                            mean_range_power=accumulated / count,
-                            window_coefficients=coefficients)
+        np.savez_compressed(stream, **axes, mean_range_power=accumulated / count, window_coefficients=coefficients)
     report = {
         "input_directory": str(input_dir.resolve()), "input_metadata": metadata,
         "processing": "range FFT only", "axes": ["loop", "tx", "rx", "range_bin"],
@@ -61,23 +57,26 @@ def process_directory(input_dir: Path, output_dir: Path, *, max_frames: int = 30
         "window": window, "window_convention": "symmetric; none means rectangular",
         "window_coherent_gain": float(coefficients.mean()),
         "normalization": "none (forward FFT sum); no window gain correction",
-        "remove_sample_mean": remove_sample_mean, "fftshift": False,
+        "fftshift": False,
+        "remove_sample_mean": remove_sample_mean,
         "range_convention": "full complex-1x unsigned IF: r[k]=c*k*fs/(2*slope*n_fft)",
         **{k: v for k, v in axes.items() if np.isscalar(v)},
     }
     (output_dir / "metadata.json").write_text(json.dumps(report, indent=2) + "\n")
     return report
 
-
-def main():
+def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Decoded ADC directory with metadata.json")
-    parser.add_argument("--output", type=Path, required=True, help="New output directory")
-    parser.add_argument("--max-frames", type=int, default=300)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--max-frames", type=int)
     parser.add_argument("--n-fft", type=int, help="Default: ADC sample count; larger enables zero padding")
-    parser.add_argument("--window", choices=["none", "hann", "hamming"], default="none")
-    parser.add_argument("--remove-sample-mean", action="store_true")
-    args = parser.parse_args()
+    parser.add_argument("--window", choices=["none", "hann", "hamming"], default="hann")
+    parser.add_argument("--remove-sample-mean", action="store_true",
+                        help="Subtract each chirp/TX/RX complex sample mean before windowing")
+    return parser.parse_args()
+def main():
+    args = parse_args()
     report = process_directory(args.input, args.output, max_frames=args.max_frames,
                                n_fft=args.n_fft, window=args.window,
                                remove_sample_mean=args.remove_sample_mean)

@@ -1,0 +1,57 @@
+# Paths are relative to directories.working, itself relative to this YAML file.
+version: 1
+directories:
+  working: .
+  output: PipelineRuns/in_car_yaml
+inputs:
+  bag: 2020-07-24-16-13-46.bag
+  radar_config: configs/outdoor_human_rcs_30m.cfg
+  array_config: RangeAngle/iwr1443_nominal.json
+selection:
+  start_frame: 0
+  max_frames: null  # all remaining frames
+  plot_frame: null # frame 215, or last selected frame for shorter runs
+parameters:
+  range_window: hann
+  doppler_window: none
+stages:
+  - name: adc
+    module: ProcessRawData.inspect_adc
+    output: adc
+    args: ["{bag}","--config","{radar_config}","--start-frame","{start_frame}","--max-frames","{frame_count}","--output","{output}"]
+    plot:
+      module: plot_pipeline_stage
+      output: plots/adc.png
+      args: ["adc","{output}","--frame","{plot_frame}","--output","{plot_output}"]
+  - name: range_fft
+    module: RangeFFT.process_range_fft
+    output: range_fft
+    args: ["{adc_output}","--window","{range_window}","--remove-sample-mean","--max-frames","{frame_count}","--output","{output}"]
+    plot:
+      module: plot_pipeline_stage
+      output: plots/range_fft.png
+      args: ["range_fft","{output}","--frame","{plot_frame}","--output","{plot_output}"]
+  - name: range_doppler
+    module: RangeDoppler.process_range_doppler
+    output: range_doppler
+    args: ["{range_fft_output}","--window","{doppler_window}","--training",8,4,"--guard",2,1,"--pfa","1e-4","--velocity-sign",1,"--max-frames","{frame_count}","--output","{output}"]
+    plot:
+      module: plot_pipeline_stage
+      output: plots/range_doppler.png
+      args: ["range_doppler","{output}","--frame","{plot_frame}","--output","{plot_output}"]
+  - name: points_bartlett
+    module: RangeAngle.process_range_angle
+    output: points_bartlett
+    args: ["{range_doppler_output}","--method","bartlett","--array-config","{array_config}","--alias-order",0,"--capon-block-length",4,"--diagonal-loading",0.01,"--max-condition","1e8","--max-frames","{frame_count}","--output","{output}"]
+    plot:
+      module: plot_pipeline_stage
+      output: plots/points_bartlett.png
+      args: ["points_bartlett","{output}","--frame","{plot_frame}","--output","{plot_output}"]
+  - name: points_capon
+    module: RangeAngle.process_range_angle
+    output: points_capon
+    args: ["{range_doppler_output}","--method","capon","--array-config","{array_config}","--alias-order",0,"--capon-block-length",4,"--diagonal-loading",0.01,"--max-condition","1e8","--max-frames","{frame_count}","--output","{output}"]
+    plot:
+      module: plot_pipeline_stage
+      output: plots/points_capon.png
+      args: ["points_capon","{output}","--frame","{plot_frame}","--output","{plot_output}"]

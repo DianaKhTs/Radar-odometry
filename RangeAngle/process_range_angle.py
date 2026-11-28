@@ -8,7 +8,7 @@ import numpy as np
 from .beamforming import load_array, compensate_tx, steering_vectors, bartlett, polar_to_xy
 from .mvdr import reconstruct_slow_time, training_snapshots, capon, CovarianceError
 
-DEFAULT_ARRAY = Path(__file__).with_name("iwr1443_nominal.json")
+DEFAULT_ARRAY = Path(__file__).with_name("iwr1443_nominal.json") # antenna positions and geometry for angle estimation
 
 
 def process_directory(input_dir, output_dir, *, array_path=DEFAULT_ARRAY,
@@ -36,10 +36,12 @@ def process_directory(input_dir, output_dir, *, array_path=DEFAULT_ARRAY,
     cfg = meta["input_metadata"]["input_metadata"]
     if method == "capon" and (not isinstance(capon_block_length, int) or capon_block_length < 1 or cfg["loops"] % capon_block_length):
         raise ValueError("Capon block length must divide acquisition loops")
+    
     doppler_window = meta.get("doppler_window", "none")
     shape = tuple(meta["shape"])
     if shape[2:] != (len(cfg["tx_ids"]), len(cfg["rx_ids"])):
         raise ValueError("Input dimensions differ from capture TX/RX ordering")
+    
     wavelength = float(meta["wavelength_m"])
     model, positions, correction = load_array(array_path, cfg, wavelength)
     steering = steering_vectors(angles, positions, wavelength, model["spatial_phase_sign"])
@@ -73,8 +75,8 @@ def process_directory(input_dir, output_dir, *, array_path=DEFAULT_ARRAY,
                 rb, db = np.nonzero(mask)
                 samples = cube[rb, db].astype(np.complex128) * correction
                 fd = frequencies[db]
-                if compensate:
-                    samples = compensate_tx(samples, fd, offsets)
+                #phase shift to compensate for TX motion
+                samples = compensate_tx(samples, fd, offsets)
                 bartlett_power, coherence = bartlett(samples, steering)
                 bartlett_peak = np.argmax(bartlett_power, axis=1)
                 power = bartlett_power.copy()
@@ -92,8 +94,7 @@ def process_directory(input_dir, output_dir, *, array_path=DEFAULT_ARRAY,
                         try:
                             snapshots, effective = training_snapshots(
                                 slow_time[range_bin], fd[i], meta["same_tx_interval_s"], offsets,
-                                correction, block_length=capon_block_length,
-                                window=doppler_window, compensate=compensate)
+                                correction, block_length=capon_block_length, window=doppler_window)
                             snapshots_count[i], effective_count[i] = len(snapshots), effective
                             spectrum, diagnostics = capon(snapshots, steering,
                                 diagonal_loading=diagonal_loading, max_condition=max_condition,
@@ -150,7 +151,7 @@ def process_directory(input_dir, output_dir, *, array_path=DEFAULT_ARRAY,
                         "snapshot_independence_verified": False},
               "frames": count, "points": total, "first_timestamp_ns": first,
               "last_timestamp_ns": previous, "angle_min_deg": angle_min, "angle_max_deg": angle_max,
-              "angle_step_deg": angle_step, "tx_motion_phase_compensation": compensate,
+              "angle_step_deg": angle_step,
               "doppler_alias_order_assumed": alias_order, "doppler_alias_order_verified": False,
               "coordinates": "radar model frame: x forward, y left; azimuth atan2(y,x); zero elevation assumed",
               "physical_coordinate_validation": "unverified; nominal model, no vehicle transform",
@@ -159,27 +160,26 @@ def process_directory(input_dir, output_dir, *, array_path=DEFAULT_ARRAY,
     (output_dir / "metadata.json").write_text(json.dumps(report, indent=2) + "\n")
     return {k: v for k, v in report.items() if k != "input_metadata"}
 
-
-def main():
+def parse_args():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("input", type=Path)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--array-config", type=Path, default=DEFAULT_ARRAY)
-    p.add_argument("--max-frames", type=int, default=300)
+    p.add_argument("--max-frames", type=int)
     p.add_argument("--angle-min", type=float, default=-60.)
     p.add_argument("--angle-max", type=float, default=60.)
     p.add_argument("--angle-step", type=float, default=.5)
     p.add_argument("--alias-order", type=int, default=0, help="Assumed common ambiguity order; not automatically inferred")
-    p.add_argument("--no-tx-compensation", action="store_true", help="Diagnostic comparison only")
     p.add_argument("--method", choices=["bartlett", "capon", "mvdr"], default="bartlett")
     p.add_argument("--capon-block-length", type=int, default=4, help="Disjoint slow-time loops per training snapshot")
     p.add_argument("--diagonal-loading", type=float, default=.01, help="Loading relative to mean covariance diagonal")
     p.add_argument("--max-condition", type=float, default=1e8)
-    a = p.parse_args()
+    return p.parse_args()
+def main():
+    a = parse_args()
     print(json.dumps(process_directory(a.input, a.output, array_path=a.array_config,
                      max_frames=a.max_frames, angle_min=a.angle_min, angle_max=a.angle_max,
-                     angle_step=a.angle_step, alias_order=a.alias_order,
-                     compensate=not a.no_tx_compensation, method=a.method,
+                     angle_step=a.angle_step, alias_order=a.alias_order, method=a.method,
                      capon_block_length=a.capon_block_length,
                      diagonal_loading=a.diagonal_loading, max_condition=a.max_condition), indent=2))
 
