@@ -1,0 +1,49 @@
+{
+  "update_period_s": 0.25,
+  "maximum_endpoint_increase_fraction": 0.05,
+  "maximum_rms_increase_fraction": 0.05,
+  "policies": [
+    {
+      "name": "seed8-lag4",
+      "history_s": 8,
+      "seed_lag_s": 4,
+      "final_lag_s": 0.75,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed10-lag4",
+      "history_s": 10,
+      "seed_lag_s": 4,
+      "final_lag_s": 0.75,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed8-lag5",
+      "history_s": 8,
+      "seed_lag_s": 5,
+      "final_lag_s": 0.75,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed10-lag5",
+      "history_s": 10,
+      "seed_lag_s": 5,
+      "final_lag_s": 0.75,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "seed8-lag4.5",
+      "history_s": 8,
+      "seed_lag_s": 4.5,
+      "final_lag_s": 0.75,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    }
+  ],
+  "protocol": "Follow-up after the initial replay. Preserve the observed successful extended seed history, reduce the final lag with a condensed boundary, and probe shorter seed history or lag. Same 5% guards.",
+  "refinement": "If robust seed smoothing hits its original iteration cap, use quadratic seed smoothing for that tick. Condensed policies summarize discarded final-smoother measurements. Both refinements tested separately after initial prefixes."
+}

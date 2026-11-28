@@ -1,0 +1,17 @@
+{
+  "role": "Development on three consumed MSC recordings. RTK enters only for scoring. No cross-recording delay or vehicle-geometry fit.",
+  "clock_offsets_s": [-0.10, -0.05, 0, 0.05, 0.10],
+  "acceleration_window_s": 0.5,
+  "maximum_imu_gap_s": 0.03,
+  "maximum_radar_gap_s": 0.2,
+  "turn_gate_deg_s": [5, 10],
+  "minimum_speed_m_s": 3,
+  "delta_v_gain": 0.35,
+  "cornering_gain": 0.2,
+  "maximum_xy_correction_m_s": 0.3,
+  "ground_forward_proxy": "Radar forward projected onto world horizontal. No surveyed chassis or axle transform.",
+  "fore_aft_proxy_offsets_m": [-1, 0, 1],
+  "mounting_yaw_probes_deg": [-3, 3],
+  "gravity_m_s2": 9.80665,
+  "regression_guard_ratio": 1.1
+}

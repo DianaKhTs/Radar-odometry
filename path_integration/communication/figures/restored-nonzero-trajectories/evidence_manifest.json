@@ -1,0 +1,10 @@
+{
+  "results/20261117-radical-planar-02/report.json": "84ac7f97f4153c7183e9cb38223127804080483a63d260477f4459c44fafde03",
+  "results/20261117-radical-planar-02/diagnostics/report.json": "5bf358cb10655a89ad37912a30a5c642401f90fbb14e285cc2fb8d017c91abf3",
+  "results/20261117-radical-planar-02/diagnostics/matched_paths.npz": "11eb545e7596f5a6117bfc6768463e51bf81b4496d98b8cce766b8a2b882cb8b",
+  "communication/figures/restored-nonzero-trajectories/make_figures.py": "1647dcff757284778bf037adeec0604b5e13832050d3317e10ccdac056a073a3",
+  "src/dsp_project/planar_velocity.py": "11147aa0a995a37f10d4a1b0e85f628003ffff8b927a9e28dd3ac662540aa7a7",
+  "scripts/diagnose_radical_planar.py": "efa7693530a83a76a716871c996f5cd6e0c88c3b246004e0935b412c3e735b86",
+  "results/20261117-radical-planar-02/bartlett_paths.npz": "c3040c0c420fe5a0a5a33125fbc029f794e3d1bfe14721700e81cd4a85267edf",
+  "results/20261117-radical-planar-02/capon_paths.npz": "4c6e75c45ae2b7862f5e48e05405e2aa25332157040d2523bcd3c2087c196a28"
+}

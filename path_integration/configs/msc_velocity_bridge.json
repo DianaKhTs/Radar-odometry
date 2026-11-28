@@ -1,0 +1,49 @@
+{
+  "version": "msc-velocity-bridge-development-v1",
+  "quality": {
+    "minimum_static_fraction": 0.5,
+    "maximum_condition": 20.0,
+    "temporal_radius_s": 1.0,
+    "temporal_minimum_error_m_s": 1.0,
+    "temporal_mad_multiplier": 4.0,
+    "minimum_neighbors_per_side": 3,
+    "bad_confidence": 0.05,
+    "taper_s": 0.5,
+    "startup_guard_s": 10.0
+  },
+  "bridge": {
+    "trusted_confidence": 0.8,
+    "maximum_duration_s": 8.0,
+    "inertial_decay_s": 2.0
+  },
+  "smoothing": {
+    "sigma_m_s": 0.3,
+    "huber_delta": 1.5,
+    "maximum_iterations": 100,
+    "tolerance_m_s": 1e-05
+  },
+  "lateral": {
+    "std_m_s": 0.3,
+    "mount_std_deg": 3.0,
+    "point_std_m": 1.0,
+    "measurement_std_m_s": 0.3
+  },
+  "maximum_bracket_s": 0.8,
+  "maximum_imu_gap_s": 0.03,
+  "methods": [
+    "moderate",
+    "strong",
+    "quality_moderate",
+    "quality_strong",
+    "quality_adaptive",
+    "linear_bridge",
+    "inertial_bridge",
+    "inertial_lateral"
+  ],
+  "success": {
+    "loop_xy_rms_ratio_to_strong_max": 0.95,
+    "urban_xy_rms_ratio_to_moderate_max": 1.1,
+    "urban_1s_rpe_ratio_to_moderate_max": 1.1
+  },
+  "protocol": "Exploratory on consumed recordings; no independent test claim. Same frozen gyro/bootstrap/extrinsics and RTK scoring yaw. Reliability from raw radar support, original numerical status and robust IMU-detrended temporal consistency only. Static support uses existing bearing-aware recovery band. Confidence is an engineering weight, not probability/inverse variance. Whole-segment robust smoothing with nominal time weights. Bridge endpoints are high-confidence quality-adaptive smoothed velocities, not true boundary states. Linear bridge and optional detrended inertial curvature share endpoints; duration-dependent finite blending. Intervals >8s remain quality-adaptive. NHC is conditional V=I/IMU-origin proxy with finite mounting/point uncertainty; no height clamp. Reference read only after inference. Exact strong/moderate regressions. Stop at unbracketed long gap; no new availability claim. Settings fixed before full scoring. Before full scoring, added quality-adaptive baseline: tau=0.3+0.7*(1-mean endpoint confidence), to retain moderate smoothing on reliable Urban observations. Bridges use this base. Global quality-strong retained as an ablation."
+}

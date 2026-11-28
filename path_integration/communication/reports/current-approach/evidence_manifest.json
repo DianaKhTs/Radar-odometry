@@ -1,0 +1,15 @@
+{
+  "results/20261116-compensated-tilt-01/report.json": "ebaac077e9824a228d37cfd9542be788a1ea647901c7e7f4d280321ff405557d",
+  "results/20261116-baseline-study-pilot-01/report.json": "f9f685fb7f2717bdb20b263fef6659c210329fc39a97948b4a32d705bb293ced",
+  "results/20261116-compensated-tilt-01/20231208_baseline.npz": "0bc79f49e841c814e87c9189f8ed05e18e09bab484a8fb0fdc77cad7a580e19b",
+  "results/20261116-compensated-tilt-01/20231208_compensated.npz": "7c258449caeeae97be1267521d0eb9c1e488479a8bae3cf36c73a23b9f66db3e",
+  "results/20261116-compensated-tilt-01/20231208_uncompensated.npz": "e7488af1af9a03965b3a5a50de4b47f5d682fb19e27d24b397d2c67df83a2895",
+  "results/20261116-baseline-study-january-01/report.json": "67a3205bfdaf18600ad49bf7e3e6edb97cbe11b5b44176ca559e5140bf87a88c",
+  "results/20261116-compensated-tilt-01/20240113_baseline.npz": "4d072fdf26bbd7b5a348c01833e907f0addcacfa924fdaf2cd35d3e253f1f2eb",
+  "results/20261116-compensated-tilt-01/20240113_compensated.npz": "ceb3a616c345e94107d9c98cfd044be26df2c1b11c4d7e6716d3031f5f6646c0",
+  "results/20261116-compensated-tilt-01/20240113_uncompensated.npz": "8545d964b22fe80c27a428209a0bd2e27e6d713fddbebee75788a935b85c3cf3",
+  "results/20261116-posttest-20231213-first-stop-01/report.json": "3872763e2ad4cc4ecb54f98ecbb0f4f523b7f45cff9a84cf8c0835fbfedc39e7",
+  "results/20261116-compensated-tilt-01/20231213_baseline.npz": "277d841b5a72848eb7c885622a9d345bc6934192778f28e87226ed421768b24c",
+  "results/20261116-compensated-tilt-01/20231213_compensated.npz": "6ef4725fd4b05c65ff66c98ee43dcbf69188725433edd38ff38955ce93984aa5",
+  "results/20261116-compensated-tilt-01/20231213_uncompensated.npz": "ffd614736f38bd12c4d622f1b03fc7e59a092bc6812bdeb8148385ddf18b1bff"
+}

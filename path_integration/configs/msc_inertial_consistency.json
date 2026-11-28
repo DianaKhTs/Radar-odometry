@@ -1,0 +1,17 @@
+{
+  "version": "msc-inertial-consistency-development-v1",
+  "seed": 1729,
+  "diagnostic_horizons_s": [0.1, 0.5, 1.0, 2.0],
+  "injected_velocity_errors_m_s": [1.0, 3.0],
+  "maximum_imu_gap_s": 0.03,
+  "score_uncertainty": {
+    "radar_sigma": 0.3,
+    "accel_density": 0.00898871744211,
+    "bias_sigma": 0.2,
+    "tilt_sigma_rad": 0.017453292519943295,
+    "timing_sigma_s": 0.01,
+    "acceleration_scale": 3.0
+  },
+  "gap_smoothing": {"moderate": 0.3, "strong": 1.0, "gap_threshold": 0.15, "taper": 0.5},
+  "protocol": "Frozen raw gyro/5s bootstrap, zero bias means, supplied extrinsics, gravity9.80665. Engineering uncertainty triangle bound is not calibrated covariance/NIS. First-half p99 threshold, disjoint second-half pairs for corruption discrimination. No innovation rejection or confidence adaptation enabled. Gap-only smoothing is independent of the diagnostic. Existing outage sites and maximum0.8s bracket retained. Missing observations excluded before fits; long gaps remain unsupported. RTK scoring only, fixed historical initial scoring yaw. Both sequences are consumed development data."
+}

@@ -1,0 +1,176 @@
+{
+  "version": "msc-geometry-development-v1",
+  "role": "Controlled Urban A0 development; no candidate promotion; ESKF deferred",
+  "cases": [
+    {
+      "name": "baseline",
+      "kind": "none",
+      "tile_std_m_s": 0.0
+    },
+    {
+      "name": "temporal_tile0",
+      "kind": "temporal",
+      "tile_std_m_s": 0.0
+    },
+    {
+      "name": "normal_tile0",
+      "kind": "normal",
+      "tile_std_m_s": 0.0
+    },
+    {
+      "name": "transverse_tile0",
+      "kind": "transverse",
+      "tile_std_m_s": 0.0
+    },
+    {
+      "name": "temporal_tile0.05",
+      "kind": "temporal",
+      "tile_std_m_s": 0.05
+    },
+    {
+      "name": "normal_tile0.05",
+      "kind": "normal",
+      "tile_std_m_s": 0.05
+    },
+    {
+      "name": "transverse_tile0.05",
+      "kind": "transverse",
+      "tile_std_m_s": 0.05
+    },
+    {
+      "name": "temporal_tile0.1",
+      "kind": "temporal",
+      "tile_std_m_s": 0.1
+    },
+    {
+      "name": "normal_tile0.1",
+      "kind": "normal",
+      "tile_std_m_s": 0.1
+    },
+    {
+      "name": "transverse_tile0.1",
+      "kind": "transverse",
+      "tile_std_m_s": 0.1
+    },
+    {
+      "name": "normal_frame0_-1",
+      "kind": "normal",
+      "tile_std_m_s": 0.1,
+      "frame_euler_xyz_deg": [
+        -3.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "normal_frame0_+1",
+      "kind": "normal",
+      "tile_std_m_s": 0.1,
+      "frame_euler_xyz_deg": [
+        3.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "normal_frame1_-1",
+      "kind": "normal",
+      "tile_std_m_s": 0.1,
+      "frame_euler_xyz_deg": [
+        0.0,
+        -3.0,
+        0.0
+      ]
+    },
+    {
+      "name": "normal_frame1_+1",
+      "kind": "normal",
+      "tile_std_m_s": 0.1,
+      "frame_euler_xyz_deg": [
+        0.0,
+        3.0,
+        0.0
+      ]
+    },
+    {
+      "name": "normal_point-1.5",
+      "kind": "normal",
+      "tile_std_m_s": 0.1,
+      "point_imu_m": [
+        -1.5,
+        0.0,
+        -1.0
+      ]
+    },
+    {
+      "name": "normal_point0",
+      "kind": "normal",
+      "tile_std_m_s": 0.1,
+      "point_imu_m": [
+        0.0,
+        0.0,
+        -1.0
+      ]
+    },
+    {
+      "name": "normal_point1.5",
+      "kind": "normal",
+      "tile_std_m_s": 0.1,
+      "point_imu_m": [
+        1.5,
+        0.0,
+        -1.0
+      ]
+    }
+  ],
+  "angular_tiles": {
+    "azimuth_count": 8,
+    "elevation_boundaries_deg": [
+      -90,
+      -10,
+      0,
+      10,
+      90
+    ]
+  },
+  "shared_doppler_status": "Uncalibrated angular-tile random-offset covariance hypothesis; not robust inverse Hessian or moving-target truth",
+  "temporal": {
+    "accel_std_m_s2": 3.0,
+    "max_gap_s": 0.2,
+    "source": "previous raw fit, not recursive posterior; constant-world-velocity mean"
+  },
+  "vehicle_prior": {
+    "lateral_std_m_s": 0.3,
+    "normal_std_m_s": 0.15,
+    "frame_std_deg": 3.0,
+    "point_std_m": 1.0,
+    "frame_euler_xyz_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "point_imu_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "status": "Unverified proxy V=I at IMU origin; finite uncertainty and sensitivity probes; NOT calibrated axle/chassis"
+  },
+  "initialization": "unchanged five-second frozen Cauchy bootstrap for every method; no bias/tilt correction",
+  "evaluation": "unmodified RTK position proxies; full plus first and second contiguous blocks; no tuning/promoting by ATE",
+  "outages": {
+    "methods": [
+      "baseline",
+      "temporal_tile0.1",
+      "normal_tile0.1"
+    ],
+    "duration_s": 2.0,
+    "moving_quantiles": [
+      0.3333333333333333,
+      0.6666666666666666
+    ],
+    "stress_age_s": 6.0,
+    "operational_max_age_s": 0.6
+  },
+  "promotion": "No vehicle prior promotion without verified frame/point; preserve frozen candidate; fresh validation required"
+}

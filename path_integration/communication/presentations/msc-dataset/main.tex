@@ -1,0 +1,318 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs,tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{navy}{HTML}{183B4E}\definecolor{teal}{HTML}{087F8C}\definecolor{orange}{HTML}{DB6A37}\definecolor{paper}{HTML}{FAFAF7}
+\setbeamercolor{background canvas}{bg=paper}
+\setbeamercolor{normal text}{fg=navy}
+\setbeamercolor{structure}{fg=teal}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hspace{.6cm}\scriptsize MSC-RAD4R\hfill\insertframenumber\hspace{.6cm}\vspace{.25cm}}
+\setbeamersize{text margin left=.65cm,text margin right=.65cm}
+\newcommand{\source}[1]{\vfill{\tiny\color{navy!65}#1}\par}
+\newcommand{\take}[1]{\vspace{.12cm}{\color{teal}\rule{\linewidth}{.6pt}}\par\small #1\par}
+\newcommand{\fig}[1]{\centering\includegraphics[width=.97\linewidth,height=5.1cm,keepaspectratio]{figures/#1.pdf}\par}
+\hypersetup{pdftitle={MSC-RAD4R: Automotive dataset and study findings},pdfauthor={Radar-inertial odometry research project}}
+\begin{document}
+{\setbeamercolor{background canvas}{bg=navy}\setbeamercolor{normal text}{fg=white}
+\begin{frame}[plain]
+\begin{columns}
+\column{.41\textwidth}
+{\color{white}\Huge\bfseries MSC-RAD4R}\par\vspace{.3cm}
+{\color{white}\Large Automotive radar data\\and what we learned}\par\vspace{.5cm}
+{\color{white!75}\small Urban A0 and Loop A0\\Dataset inspection and study status\\17 November 2026}
+\column{.57\textwidth}
+\includegraphics[width=\linewidth]{assets/fig2_IONIQ.png}\par
+{\color{white!75}\tiny Acquisition vehicle. Image: KAIST MSC Lab, official platform page.}
+\end{columns}
+\note{This deck is a dataset and evidence review, refreshed after the MSC research round closed. It supersedes the earlier SNAIL-focused progress narrative for current scope. Photographs and maps are official dataset illustrations, while scientific plots use the acquired files or saved results. No synthetic scene imagery appears.}
+\end{frame}}
+
+\begin{frame}{A dataset designed around automotive odometry}
+\begin{columns}[T]
+\column{.30\textwidth}{\Huge\color{teal}51.6 km}\par Published driving extent
+\column{.30\textwidth}{\Huge\color{teal}100 min}\par Published collection duration
+\column{.34\textwidth}{\Huge\color{teal}90,864}\par Published radar frames
+\end{columns}
+\vspace{.6cm}
+\Large Urban, rural, loop and smoke categories\par
+\vspace{.3cm}\normalsize Day, night and snow broaden the collection beyond one campus run.
+\take{Our local evidence covers two clear/day sequences. Collection-wide diversity does not imply local adverse-weather validation.}
+\source{Published collection statistics and categories: mscrad4r.github.io/home/. These are dataset-level figures, not local acquisition totals.}
+\note{MSC-RAD4R was introduced by Choi and colleagues in RA-L 2023. The title is ROS-Based Automotive Dataset With 4D Radar. The official pages supply collection statistics. We have not downloaded the full multimodal collection.}
+\end{frame}
+
+\begin{frame}{The acquisition rig makes sensor origins matter}
+\begin{columns}
+\column{.59\textwidth}\centering\includegraphics[height=5.8cm,width=\linewidth,keepaspectratio]{assets/fig1_CAD.png}
+\column{.38\textwidth}
+\textbf{Hyundai IONIQ}\par Front-mounted radar and spatially separated inertial, imaging and navigation sensors.
+\par\vspace{.35cm}
+\textbf{Rigid-body kinematics}\par During turns, radar velocity differs from IMU-origin velocity by $\omega\times\ell$.
+\par\vspace{.35cm}
+\textbf{Calibration evidence}\par The drawing explains layout. Numerical transforms and recording applicability require separate checks.
+\end{columns}
+\source{Rig graphic: official platform page, KAIST MSC Lab. The graphic's axes/colors are original. Sensor locations are not inferred from pixels.}
+\note{Preserve the author graphic as a source illustration. Our adapter composes transforms from the calibration reports, rather than using the drawing's approximate dimensions. Unverified RTK antenna offset remains a separate reference issue.}
+\end{frame}
+
+\begin{frame}{Published sensors and their role in our study}
+\small
+\begin{tabular}{llll}\toprule
+Sensor & Hardware & Nominal rate & Current information policy\\\midrule
+4D radar & Oculii Eagle & 15 Hz & Relative Doppler + native XYZ\\
+Raw IMU & Xsens MTi-630 & 200 Hz & Acceleration + angular rate\\
+RTK & Synerex MRP-2000 & 10 Hz & Evaluation only\\
+GPS & u-blox ZED-F9P & 10 Hz & Diagnostic only\\
+Wheel sensors & Two Autonics units & 100 Hz & Retained, excluded from inference\\
+Stereo cameras & Two FLIR units & 15 Hz & Not acquired for driving runs\\
+Lidar & Ouster OS1-128 & 10 Hz & Not acquired for driving runs\\\bottomrule
+\end{tabular}\par
+\vspace{.4cm}
+\textbf{Radar specification:} 79 GHz, nominal $113^\circ\times45^\circ$ FoV, 400 m maximum range. One radar.
+\take{Raw inertial channels are usable inputs. AHRS quaternions are neither estimator inputs nor independent attitude truth.}
+\source{Hardware and nominal rates: official platform page. Local acquisition and channel policy: manifests and mscrad4r.py.}
+\note{Nominal rates do not establish timestamp regularity or synchronization. RTK's advertised accuracy is a hardware specification, not a per-sample guarantee. Do not use wheel speed without a separate declared additional-sensor comparison.}
+\end{frame}
+
+\begin{frame}{Multimodal context: an official example}
+\centering\includegraphics[width=.99\textwidth,height=5.45cm,keepaspectratio]{assets/URBAN_D0.png}\par
+\small Urban D0 demonstration supplied by the dataset authors.
+\source{Official home page illustration, KAIST MSC Lab. This is not our Urban A0 or Loop A0 acquisition and is not a synchronized frame from our experiments.}
+\note{The figure shows stereo, lidar, radar and navigation streams in a viewer. It provides context for the broader collection, not evidence about our two sensor-only acquisitions.}
+\end{frame}
+
+\begin{frame}{Two acquired routes in Daejeon}
+\begin{columns}[T]
+\column{.49\textwidth}\centering\includegraphics[height=4.4cm,width=\linewidth,keepaspectratio]{assets/Course_URBAN_A.PNG}\par
+\textbf{Urban A0}\par\small 2 April 2023. Campus, advertised 0.8 km.
+\column{.49\textwidth}\centering\includegraphics[height=4.4cm,width=\linewidth,keepaspectratio]{assets/Course_LOOP_A.PNG}\par
+\textbf{Loop A0}\par\small 6 July 2023. Road loop, advertised 2.6 km.
+\end{columns}
+\source{Official Urban A0 and Loop A0 sequence pages. Both clear/day. Author maps include neighboring courses; route labels identify A. Map imagery remains credited within the source images.}
+\note{These are route-family overview maps. Blue/red endpoints are author annotations. A closed-loop route description does not prove the acquired export begins and ends at exactly the same vehicle pose.}
+\end{frame}
+
+\begin{frame}{Local acquisition: sensor exports rather than whole bags}
+\begin{columns}[T]
+\column{.49\textwidth}
+{\Huge\color{teal}1,513}\par Urban radar scans\par\vspace{.25cm}
+100.79 s radar coverage\par 1,524 files, 275.38 MiB
+\column{.49\textwidth}
+{\Huge\color{orange}5,180}\par Loop radar scans\par\vspace{.25cm}
+345.26 s radar coverage\par 5,192 files, 832.30 MiB
+\end{columns}
+\vspace{.45cm}
+\texttt{3\_RADAR/PCD/} + timestamp index\par
+\texttt{4\_NAVIGATION/} raw IMU, RTK, GPS and wheel exports\par
+\texttt{5\_CALIBRATION\_*/} supplied per-family reports
+\take{Raw exports remain immutable. Hash receipts verify local integrity, not provider-certified physical correctness.}
+\source{URBAN\_A0 and LOOP\_A0 acquisition manifests; final closure receipt. No driving images, lidar payloads or multimodal bags acquired.}
+\note{Separate export acquisition avoids the approximately 10.28 and 39.23 GB monolithic Urban and Loop bags. Calibration-source audit files are a separate small acquisition. No further dataset downloads are scheduled.}
+\end{frame}
+
+\begin{frame}{The RTK traces show what the exports actually cover}
+\fig{routes}
+\source{Recomputed WGS84-to-local-ENU traces from both RTK\_GPS.txt exports. No trajectory alignment, scale fit or endpoint closure imposed.}
+\note{Each trace uses its own local origin. Color indicates elapsed time. Urban endpoints are about 3.74 m apart horizontally, whereas Loop endpoints are about 105.8 m apart. These are endpoint separations, not proven RTK closure errors. Altitude datum and antenna lever remain uncertain.}
+\end{frame}
+
+\begin{frame}{Driving phases and moving starts}
+\fig{speed}
+\source{Raw-XYZ Cauchy radar speed magnitude from saved full-recording audits. Velocity convergence does not establish accuracy.}
+\note{Urban has no five-second window passing the original strict low-speed screen. Its RTK trace moves about 21 m in the first five seconds. Loop also starts moving and later includes low-speed periods. The speed curves are radar fits, not independent ground-truth speed.}
+\end{frame}
+
+\begin{frame}{Urban A0 is a harder Doppler scene than our SNAIL controls}
+\fig{outliers}
+\take{Large residuals identify disagreement with a static-scene model, not a semantic percentage of moving cars.}
+\source{scene-statistics-01: common 0.5 m/s threshold, point-weighted residual fractions. Mean scored reference speed: 8.55 m/s MSC versus 2.03--2.68 m/s SNAIL.}
+\note{The proxy counts reflections, not unique objects. Moving traffic, multipath, noise, bearing error, calibration and a biased ego-motion fit can all increase residuals. Tangentially moving objects can remain Doppler-indistinguishable from static targets. Cross-sequence comparison is descriptive, not a controlled causal traffic experiment.}
+\end{frame}
+
+\begin{frame}{A real radar scan in its native coordinates}
+\begin{columns}
+\column{.67\textwidth}\centering
+\includegraphics[width=\linewidth,height=5.8cm,keepaspectratio,trim=0 10 0 35,clip]{figures/cloud3d.pdf}
+\column{.30\textwidth}
+\textbf{Measured returns}\par
+A single native PCD, displayed in three dimensions.\par\vspace{.35cm}
+\textbf{Doppler color}\par
+Radial velocity describes motion along each ray. It does not label objects or recover their full velocity.\par\vspace{.35cm}
+\small Source: Urban A0 scan 000700.
+\end{columns}
+\source{Urban A0 raw PCD 000700, using named Doppler. Display retains detections within 100 m for spatial legibility. Native z/x/-y labels show the display transform explicitly.}
+\note{This is measured radar data, not generated imagery. The 3D perspective uses z as the long display axis, x as lateral and minus y vertically. Colors encode radial velocity, not object class or absolute velocity. The full-range scan remains available in the raw source.}
+\end{frame}
+
+
+\begin{frame}{Doppler constrains radar translation through static returns}
+\begin{columns}
+\column{.48\textwidth}
+\begin{tikzpicture}[>=Latex,scale=.9]
+\draw[->,thick] (0,0)--(4,0) node[right] {$z_R$};
+\draw[->,thick] (0,0)--(0,3.2) node[above] {$x_R$};
+\fill[navy] (3.3,2.5) circle(.09) node[above] {static target};
+\draw[->,very thick,teal] (0,0)--(2.4,.3) node[right] {$v_R^R$};
+\draw[->,thick,orange] (0,0)--(3.3,2.5) node[midway,above left] {$u_j^R$};
+\fill[teal] (0,0) circle(.09) node[below left] {radar};
+\end{tikzpicture}
+\column{.48\textwidth}
+\[d_j=-{u_j^R}^{T}v_R^R+\epsilon_j\]
+Positive-away Doppler, static inlier assumption.\par\vspace{.3cm}
+A diverse set of rays estimates translation. Moving returns, multipath and shared calibration errors can violate this model.
+\end{columns}
+\take{A single radar scan does not directly observe arbitrary 3D angular velocity. Raw gyro supplies rotational motion.}
+\source{Project Doppler model and native-coordinate adapter. Schematic is a planar explanation, not a measured scene.}
+\note{The sign convention and coordinate composition are the project's inference model. A consensus fit can be numerically converged yet select the wrong ego-motion when a coherent moving group dominates. The residual charts should be interpreted with this limitation.}
+\end{frame}
+
+\begin{frame}{Spatially structured residuals challenge robust fitting}
+\fig{residuals}
+\source{Same Urban scan 000700. Residual d + u transpose v uses its saved Cauchy velocity. Spatial view: range below 100 m, color saturates at 2 m/s. Histogram includes the complete residual range.}
+\note{The spatial structure matters because returns are not independent isolated outliers. This plot does not prove which detections are moving cars. Color saturation and histogram range are explicit so the viewer does not infer a hard rejection limit. The frozen estimator uses all valid detections.}
+\end{frame}
+
+\begin{frame}{Raw fields and coordinate conventions need release-specific QA}
+\begin{columns}[T]
+\column{.46\textwidth}
+\textbf{Acquired scalar fields}\par
+\small XYZ and range\par projected alpha/beta angles\par named Doppler and power\par recoveredSpeed\par dot, denoise, history and correction flags
+\vspace{.4cm}\normalsize\textbf{Representation distinction}\par
+Official ROS documentation describes lidar-axis XYZ. Acquired PCDs support native optical coordinates.
+\column{.50\textwidth}
+\[\alpha=\operatorname{atan2}(x,z)\]
+\[\beta=\arctan(y/z)\]
+\[u=(x,y,z)^T/\|(x,y,z)\|\]
+\small Beta is projected, not spherical elevation. Rounded angles become fragile near $z=0$.
+\end{columns}
+\take{Fit native XYZ/range. No copied field swap, duplicate rotation or vendor absolute-speed substitution.}
+\source{Actual 13-field PCD schema, mscrad4r.py and physical audit. Dataset platform page describes a different ROS visualization representation.}
+\note{External parsers have reported field swaps, but our acquired exports use the named Doppler and do not adopt an unverified swap. Projected angle QA can have large errors close to the singularity even when native XYZ is well-defined. Flags do not establish independent instantaneous returns or validated semantic classes.}
+\end{frame}
+
+\begin{frame}{Return count does not guarantee strong 3D information}
+\fig{support}
+\take{Many detections can still provide weak elevation support or correlated information.}
+\source{Saved per-scan audit point counts and final IRLS-weighted design condition numbers. Histograms retain full condition-number range on log axes.}
+\note{Condition numbers describe the weighted fit geometry, not a physically calibrated covariance. Separate Urban diagnostics find the weak direction close to native y, with sector-deletion sensitivity. A sensor's nominal vertical field of view does not ensure useful vertical detections in each scan.}
+\end{frame}
+
+\begin{frame}{Average rate hides radically different timestamp structure}
+\fig{timing}
+\take{Both IMU exports average about 200 Hz. Loop timestamps arrive in bursts, so median reciprocal dt is misleading.}
+\source{Raw sec/nsec timestamps. IMU histogram uses logarithmic dt and density axes. Radar increments use linear axes. No resampling.}
+\note{Loop median IMU timestamp increment is about 19.8 microseconds, while the maximum gap is 24.46 ms and the average rate is 200.02 Hz. Urban's maximum is 7.58 ms. This is timestamp structure, not evidence of a physical 50 kHz IMU. It prevents assuming uniform 5 ms sampling and does not certify sensor synchronization.}
+\end{frame}
+
+\begin{frame}{Measured stream coverage and maximum gaps}
+\small
+\begin{tabular}{llrrr}\toprule
+Sequence & Stream & Samples & Average Hz & Maximum gap\\\midrule
+Urban & Radar & 1,513 & 15.00 & 99.7 ms\\
+Urban & Raw IMU & 20,173 & 200.01 & 7.58 ms\\
+Urban & RTK & 1,008 & 10.00 & 108.7 ms\\\midrule
+Loop & Radar & 5,180 & 15.00 & 98.1 ms\\
+Loop & Raw IMU & 69,068 & 200.02 & 24.46 ms\\
+Loop & RTK & 3,453 & 10.00 & 115.7 ms\\\bottomrule
+\end{tabular}\par
+\vspace{.4cm}
+All three streams increase strictly in these exports. Actual timestamps govern association and integration.
+\source{Urban audit-03 and Loop audit-01. Rates are counts over timestamp duration; they are distinct from nominal and median reciprocal rates.}
+\note{Average frequency equals count minus one over span. These values summarize the exports; they do not identify clock offset, acquisition latency, physical simultaneity or internal vendor filtering.}
+\end{frame}
+
+\begin{frame}{Calibration composition and its physical limits}
+\begin{center}
+\begin{tikzpicture}[>=Latex,node distance=1.4cm]
+\node[draw=teal,thick,minimum width=2.6cm,minimum height=.8cm] (r) {Radar $R$};
+\node[draw=teal,thick,right=of r,minimum width=3cm,minimum height=.8cm] (c) {Left camera $C_0$};
+\node[draw=teal,thick,right=of c,minimum width=2.6cm,minimum height=.8cm] (i) {IMU $I$};
+\draw[->,thick] (r)--node[above] {$T_{C_0R}$}(c);
+\draw[->,thick] (c)--node[above] {$T_{C_0I}^{-1}$}(i);
+\end{tikzpicture}
+\[T_{IR}=T_{C_0I}^{-1}T_{C_0R}\]
+\end{center}
+\begin{itemize}
+\item Cam0/LEFT identity checked through camera intrinsics.
+\item Rotations pass orthogonality and handedness checks.
+\item Urban lever arm is approximately $[1.407,-0.0185,-0.9355]$ m in IMU axes.
+\item Camera--IMU shift does not identify radar--IMU latency.
+\end{itemize}
+\source{Supplied per-family camera/radar/IMU calibration reports; load\_calibration(). Original reflector/source audit: calibration-review-01.}
+\note{Numerical matrix validity does not prove physical calibration accuracy or unchanged mounting. Urban radar and IMU calibration reports come from a different date than the driving sequence. Bounded timing/spatial diagnostics were block-dependent and hit bounds. A lower reprojection reflector refit worsened navigation, so supplied calibration stays unchanged.}
+\end{frame}
+
+\begin{frame}{Reference products support position evaluation, with qualifications}
+\begin{columns}[T]
+\column{.48\textwidth}\textbf{Available RTK export}\par
+Index, seconds, nanoseconds, latitude, longitude and altitude.\par\vspace{.25cm}
+Convert WGS84 into local ENU for trajectory scoring.
+\column{.48\textwidth}\textbf{Missing independent metadata}\par
+Fix status and covariance\par altitude datum\par antenna--IMU lever arm\par independent pitch/roll/yaw reference
+\end{columns}
+\vspace{.4cm}
+Position increments are feasible. GNSS course is only a moving-vehicle direction proxy.
+\take{An advertised RTK accuracy does not certify every sample. Height changes and endpoint separation are not automatically slope or closure truth.}
+\source{Raw RTK\_GPS.txt columns; adapter geodetic\_enu(); audit and study-closure findings.}
+\note{Do not create reference attitude from the same IMU being evaluated. Initial yaw from a stationary position interval is unobservable. Full SE3 alignment can absorb a fixed initial tilt, whereas gravity-preserving yaw alignment exposes different errors.}
+\end{frame}
+
+\begin{frame}{Loop A0 fails full frozen scan admission}
+\fig{admission}
+\take{5,101 of 5,180 scans meet the frozen 200-iteration rule. That is 98.475\% scan convergence, not trajectory availability.}
+\source{Loop audit-01, frozen-check-02. First rejected scan 3131, about 208.7 s. Explicit supported prefix ends at scan 3130.}
+\note{The full trajectory attempt fails before integration. Three post-test extended fits converge with tiny velocity changes, suggesting strict fixed-point termination sensitivity in those examples. The frozen limit remains unchanged, and no full-recording successful trajectory is claimed.}
+\end{frame}
+
+\begin{frame}{Conditional prefix transfer preserves the negative result}
+\fig{transfer}
+\small Same supported Loop prefix, moving yaw gauge, common start after 20 s.
+\source{Study closure: 188.529 s / 1,271.000 m matched interval. Original 5 s versus Urban-selected frozen 20 s bootstrap. Initial-gauge RMS, not globally fitted ATE.}
+\note{The longer startup improves this prefix's horizontal RMS but worsens height RMS and 3D endpoint error. The originally planned common 40-second start occurred in a stop, making its initial-yaw gauge unobservable. The plotted moving-start comparison is disclosed secondary/post-test analysis, not reselection or a full-Loop success.}
+\end{frame}
+
+\begin{frame}{What the automotive dataset changed in our conclusions}
+\begin{itemize}
+\item Moving starts require an explicitly derived initialization policy.
+\item Dense radar returns still permit weak geometry and incorrect ego-motion consensus.
+\item SNAIL improvements do not establish MSC transfer.
+\item Original five-second Cauchy radar--gyro remains the defensible research control.
+\item Full 3D odometry remains unsolved. ESKF work is deferred and the current research round is closed.
+\end{itemize}
+\take{MSC-RAD4R is valuable precisely because it exposes the limits of the current models.}
+\source{Authoritative project specification and msc-study-closure-01, 17 November 2026.}
+\note{The earlier presentation and short brief described the SNAIL development stage. Their compensated-tilt claims must not be carried into the current MSC narrative as a universal best method. No new ESKF sweeps, calibration correction or acquisition is proposed as completed here.}
+\end{frame}
+
+\appendix
+\begin{frame}{Backup: interpreting the reported metrics}
+\begin{itemize}
+\item \textbf{XY ATE:} one whole-path yaw and translation fit, no scale.
+\item \textbf{Initial-gauge RMS:} one initial moving-segment yaw gauge, exposing accumulated drift.
+\item \textbf{Position increments:} exact 1/10 s position differences, with stated gauge.
+\item \textbf{Full SE3 ATE:} permits roll/pitch alignment and can hide a constant gravity-frame error.
+\item \textbf{Dropping reported z:} leaves x/y unchanged. It does not repair horizontal errors or failed scan admission.
+\end{itemize}
+\source{Initialization-02, supported-prefix-01 and final closure protocol. No metric definitions were changed for this presentation.}
+\note{Loop common-20-second horizontal RMS is 20.239/17.083 m for five/twenty-second startup. Local horizontal one-second increments are 1.525/1.519 m. Improved global or initial-gauge fit should not be interpreted as improved local dynamics.}
+\end{frame}
+
+\begin{frame}{Sources and reproducibility}
+\small
+\textbf{Original dataset}\par
+Choi et al. \emph{MSC-RAD4R: ROS-Based Automotive Dataset With 4D Radar}. IEEE RA-L 8(11), 7194--7201, 2023. DOI: 10.1109/LRA.2023.3307005.
+\vspace{.25cm}\par
+\textbf{Official pages and image credit}\par
+\url{https://mscrad4r.github.io/home/}\par
+\url{https://mscrad4r.github.io/platform/}\par
+Urban A0 / Loop A0 sequence pages. Vehicle, CAD, example and route images: KAIST MSC Lab, reproduced for this team research discussion.
+\vspace{.25cm}\par
+\textbf{Local evidence}\par
+Raw exports, full audit CSV/JSON, scene statistics and final study-closure findings. Figure script and SHA-256 manifest accompany the editable LaTeX and speaker notes.
+\source{Official pages and author-lab publication metadata checked 17 November 2026. No full original-paper access or dataset-wide license verification is claimed.}
+\note{Original image files are unmodified and source links are retained in the companion README. This deck should not imply new redistribution permissions for external publication. Local scientific plots were generated from raw files or retained result arrays, without changing research implementations or datasets.}
+\end{frame}
+\end{document}

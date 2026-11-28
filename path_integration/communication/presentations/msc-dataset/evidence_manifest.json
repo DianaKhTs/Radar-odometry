@@ -1,0 +1,20 @@
+{
+  "results/20261116-msc-urban-a0-audit-03/report.json": "e3fc795e39dda237151d03055fa9565c8aaa59b32c6c2f7b8d2f323014380885",
+  "results/20261117-msc-loop-audit-01/report.json": "92af47a730118f2bc554e4616b2d573c1ac366d378dea0503527fdf248fa7417",
+  "data/raw/mscrad4r/URBAN_A0/4_NAVIGATION/RTK_GPS.txt": "d177792502944aa38415ba3b728a6ea9498dace84ac64a7c805334b5009ce029",
+  "data/raw/mscrad4r/URBAN_A0/4_NAVIGATION/IMU.txt": "157efcbd75c1881249761cbafcf2b60a2f558332420387de064bfa5452500f08",
+  "results/20261116-msc-urban-a0-audit-03/velocity_audit.csv": "ee1edbecccca13263a200741539272ba8227c1e87959f23e2424ca639ede2acb",
+  "data/raw/mscrad4r/LOOP_A0/4_NAVIGATION/RTK_GPS.txt": "7e98424b4bcb4077767e6b68ae0fb29a8cb40f7084677aa93cbe22e0ce8ccb64",
+  "data/raw/mscrad4r/LOOP_A0/4_NAVIGATION/IMU.txt": "d095c9dae4a5722e4dd601671b2ad106fff5d48a1a7150479909b4b2ff06f32c",
+  "results/20261117-msc-loop-audit-01/velocity_audit.csv": "05e1a3770538c4d6645acecd46b448e3ada2f374d7ff3fd20bedf9fcedeee512",
+  "data/raw/mscrad4r/URBAN_A0/3_RADAR/PCD/000700.pcd": "2979f36794bad3d2977044051425f6d14e71573cbc9d95eec43989e5957209b9",
+  "results/20261116-scene-statistics-01/report.json": "faf2c2e6042516b3879d1e19d0f95100853e50d1e179be9735f297581dc17c0c",
+  "results/20261117-msc-study-closure-01/findings.md": "70e914914d21daded791ba54cae08c7f5be9e205ba34763d75d59fcb77aec737",
+  "communication/presentations/msc-dataset/assets/fig2_IONIQ.png": "3db2165a503f816ccdfd6927092417453b49ab38460b3978317b4b5aa826c2e9",
+  "communication/presentations/msc-dataset/assets/fig1_CAD.png": "d46e41c43e531bae1dd0b2b19fa333ce58da4056f9dc4842bb804ee51c294aae",
+  "communication/presentations/msc-dataset/assets/URBAN_D0.png": "b3f65464cf239116ed55e52d0443a7d3d5dfc1109ad564e45cfc360c68854e2d",
+  "communication/presentations/msc-dataset/assets/Course_URBAN_A.PNG": "4da99e49ef215808e37199db770f6140f0af89d4210736de2ddd5a839b4fd393",
+  "communication/presentations/msc-dataset/assets/Course_LOOP_A.PNG": "0a53a79c9aed2c3b179c81a193a710c60d58bde873a12c460a36bcb91e17b84f",
+  "communication/presentations/msc-dataset/main.tex": "b6dfada9dad3112d59f36ec7c795130a5f5a0fd5af137f1addbc99c1d6d22ac2",
+  "communication/presentations/msc-dataset/make_figures.py": "b4ba7834b9c0a5169a9f3d1d858a569b35614acce364df032ac47729f1dcaf28"
+}

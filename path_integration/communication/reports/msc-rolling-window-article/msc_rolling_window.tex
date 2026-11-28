@@ -1,0 +1,554 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tgheros}
+\usepackage{microtype}
+\usepackage[margin=17mm,top=19mm,bottom=18mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx,booktabs,caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{1C3040}
+\definecolor{teal}{HTML}{087F82}
+\definecolor{rust}{HTML}{B3552B}
+\definecolor{muted}{HTML}{526B79}
+\definecolor{mist}{HTML}{EAF3F5}
+\definecolor{warm}{HTML}{F8EEE9}
+\hypersetup{pdftitle={Automotive radar-inertial trajectory reconstruction},pdfauthor={Radar-inertial odometry research project}}
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{8pt}
+\setlength{\belowdisplayskip}{8pt}
+\setlength{\abovedisplayshortskip}{5pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small Radar--inertial odometry}
+\fancyhead[R]{\sffamily\small\color{teal} MSC-RAD4R \enspace/ \enspace 18 Nov 2026}
+\fancyfoot[L]{\sffamily\small\color{muted} Development study}
+\fancyfoot[R]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\color{teal}\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{4pt}{7pt}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\captionsetup{font=small,labelfont={sf,bf,color=teal},labelsep=period,skip=5pt,hypcap=false}
+\newcommand{\V}[1]{\bm{#1}}
+\newcommand{\panel}[1]{\par\smallskip\noindent
+  \colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\strut #1}}\par\smallskip}
+\tikzset{flow/.style={-{Latex[length=2.2mm]},draw=muted,line width=.8pt},
+  card/.style={rounded corners=2pt,draw=ink!75,line width=.85pt,align=left,
+  text width=48mm,minimum height=18mm,inner sep=6pt,
+  font=\sffamily\small,text=ink}}
+\begin{document}
+
+{\sffamily\bfseries\small\color{teal} METHOD AND EXPERIMENTAL RESULTS\par}
+\vspace{3pt}
+{\sffamily\bfseries\fontsize{30}{33}\selectfont Automotive radar--inertial\\trajectory reconstruction\par}
+\vspace{3pt}
+{\sffamily\large\color{muted} Calibration, Doppler mode selection, and rolling velocity estimation\par}
+\vspace{8pt}
+
+\textbf{Abstract.}
+We reconstruct vehicle position by combining automotive radar Doppler with
+raw inertial measurements. A radar-aided gravity estimate initializes attitude.
+Gyroscope offset and the radar--IMU lever arm matter when projecting velocity
+into the world. Nearby scans seed an alternative Doppler fit in weak regions.
+Spatial support selects the observation, and a quadratic smoother precedes
+position integration. On three MSC-RAD4R drives, the rolling
+policy stays within a 5\% degradation allowance in both horizontal endpoint
+error and trajectory RMS relative to the matched batch estimator. On Loop A0,
+endpoint error drops from 7.61 to 5.54\,m. The maximum scheduled release delay
+is 4.25\,s in this replay.
+
+\begin{center}
+\begin{tikzpicture}
+\node[card,fill=mist] (fit) at (0,0)
+  {\textbf{1\enspace Recover scan velocity}\\Robust Doppler fit with a guarded fallback for failed scans.};
+\node[card,fill=warm,right=4mm of fit] (mode)
+  {\textbf{2\enspace Resolve competing fits}\\Use a rolling velocity seed and compare support across range and bearing.};
+\node[card,fill=mist,right=4mm of mode] (integrate)
+  {\textbf{3\enspace Smooth and integrate}\\Release each velocity once. Integrate between knots.};
+\draw[flow] (fit.east) -- (mode.west);
+\draw[flow] (mode.east) -- (integrate.west);
+\end{tikzpicture}
+\captionof{figure}{The algorithm first chooses the radar measurement, then
+estimates a smooth velocity from the chosen measurements. Gyroscope attitude
+and radar--IMU extrinsics place those measurements in the world frame.}
+\label{fig:pipeline}
+\end{center}
+
+\section{From Doppler to world velocity}
+A fixed reflector provides a radial projection. For a radar-frame point
+\(\V{p}_j\), its unit bearing is \(\V{u}_j=\V{p}_j/\|\V{p}_j\|\). The
+measured Doppler \(d_j\) and radar-origin velocity \(\V{v}_R\), expressed in
+m/s, obey the model
+\begin{equation}
+d_j=-\V{u}_j^\top\V{v}_R+\epsilon_j.
+\label{eq:doppler}
+\end{equation}
+The minus sign follows the dataset adapter's convention. Several distinct
+bearings constrain the components of \(\V{v}_R\). When bearings cluster,
+one velocity component can change substantially with little effect on the
+residuals.
+
+The world velocity of the IMU origin follows by subtracting the radar's
+rotational motion and applying the world rotation.
+\begin{equation}
+\V{y}_i=R_{WI,i}\bigl(R_{IR}\V{v}_{R,i}
+       -(\V{\omega}_{I,i}-\V{b}_{I,i})\times\V{r}_{IR}\bigr).
+\label{eq:lever}
+\end{equation}
+\(R_{IR}\) rotates radar vectors into IMU axes, \(\V{r}_{IR}\) points from IMU
+to radar in IMU axes, and \(R_{WI,i}\) maps IMU vectors into world axes.
+Angular rate and gyro offset are in rad/s, and the lever arm is in m.
+An initial gravity estimate supplies tilt. Midpoint gyro integration then
+propagates attitude on \(\mathrm{SO}(3)\).
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small]
+  \path[use as bounding box] (0,0) rectangle (17,3.85);
+  \node[anchor=west,font=\sffamily\bfseries] at (.43,3.54) {One return constrains one component};
+  \node[anchor=west,font=\sffamily\bfseries] at (9.0,3.54) {Motion at two sensor origins};
+  \draw[muted!40] (8.55,.26) -- (8.55,3.49);
+  \coordinate (R) at (1.15,.92);
+  \coordinate (S) at (6.9,2.91);
+  \coordinate (V) at (5.9,.92);
+  \coordinate (P) at ($(R)!(V)!(S)$);
+  \draw[flow,dashed] (R) -- (S) node[above left,pos=.23] {\(\V u_j\)};
+  \draw[flow,teal,very thick] (R) -- (V) node[below left] {\(\V v_R\)};
+  \draw[flow,rust,very thick] (R) -- (P);
+  \draw[densely dotted,muted] (P) -- (V);
+  \node[above left,text=rust] at (P) {\(\V u_j^\top\V v_R\)};
+  \fill[ink] (R) circle (2pt) (S) circle (2pt);
+  \node[below] at (R) {Radar};
+  \node[anchor=east] at (8.17,3.25) {Fixed reflector};
+  \coordinate (I) at (9.95,1.05);
+  \coordinate (E) at (14.55,1.05);
+  \draw[flow] (I) -- (E) node[midway,below] {\(\V r_{IR}\)};
+  \draw[flow,teal,very thick] (I) -- ++(0,1.3) node[right] {IMU-origin velocity};
+  \draw[flow,teal,very thick] (E) -- ++(0,2.1) node[left] {Radar-origin velocity};
+  \draw[flow,rust,very thick] ($(E)+(.28,1.3)$) -- ++(0,.8)
+    node[pos=.55,right] {\(\V\omega_{\rm corr}\times\V r_{IR}\)};
+  \draw[dotted,muted] ($(E)+(0,1.3)$) -- ++(.28,0) ($(E)+(0,2.1)$) -- ++(.28,0);
+  \fill[ink] (I) circle (2pt) (E) circle (2pt);
+  \node[below] at (I) {IMU};
+  \node[below] at (E) {Radar};
+  \node[anchor=west,text=muted] at (9.0,.26) {Right panel shows an illustrative turn in IMU axes.};
+\end{tikzpicture}
+\captionof{figure}{Left, Doppler uses the signed projection along the line of
+sight. Right, a rigid mount makes the velocities at the radar and IMU origins
+differ during rotation. The arrows are directions in the plane of the sketch.}
+\end{center}
+
+\newpage
+\section{Calibration, clocks and initialization}
+\subsection{Use the supplied physical transforms}
+The dataset gives rigid transforms from radar and IMU to the left camera.
+We identify the common camera from its intrinsics and compose the transforms
+as \(T_{IR}=T_{C_0I}^{-1}T_{C_0R}\), where \(T_{AB}\) maps coordinates from
+frame \(B\) into frame \(A\). This yields both \(R_{IR}\) and the lever arm
+\(\V r_{IR}\) in Eq.~\eqref{eq:lever}. The camera frame is a calibration bridge.
+The estimator consumes the radar point clouds and the raw accelerometer and
+gyroscope channels. RTK is used for scoring.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small,
+  frame/.style={draw=ink!75,line width=.8pt,rounded corners=2pt,minimum width=30mm,
+  minimum height=8mm,fill=white}]
+  \node[frame] (R) at (2.35,0) {Radar \(R\)};
+  \node[frame] (C) at (8.50,0) {Left camera \(C_0\)};
+  \node[frame] (I) at (14.65,0) {IMU \(I\)};
+  \draw[flow,teal] (R) -- (C) node[midway,above] {\(T_{C_0R}\)};
+  \draw[flow,teal] (C) -- (I) node[midway,above] {\(T_{C_0I}^{-1}\)};
+  \draw[flow,rust] (R.south) to[bend right=14]
+     node[midway,below] {Compose once to obtain \(T_{IR}\)} (I.south);
+\end{tikzpicture}
+\end{center}
+
+Radar, IMU and RTK exports carry seconds and nanoseconds. We retain their time
+conventions and use the original radar clock for scan weights. Gyro attitude
+and angular rate are interpolated at radar times. The calibration report's
+camera--IMU shift applies to those two sensors. Radar--IMU timing probes
+gave no supported replacement for the unshifted radar clock, and hardware
+latency remains uncertain. The RTK antenna-to-IMU offset is also unverified.
+
+\subsection{Recover tilt from a moving start}
+While the car accelerates, accelerometer specific force includes vehicle
+motion. Over an initial window, the bootstrap transports each sample
+\(\V f(s)\) into the end IMU frame using gyro rotations \(D_{e,s}\).
+It subtracts the change in lever-arm-corrected radar velocity between window
+endpoints, expressed in that same frame:
+\begin{equation}
+\widehat{\V g}_{\mathrm{up},e} =
+\frac{1}{\Delta}\!\int_{t_s}^{t_e}D_{e,s}\V f(s)\,ds
+-\frac{\V v_{I,e}-D_{e,t_s}\V v_{I,s}}{\Delta},
+\qquad \Delta=t_e-t_s.
+\end{equation}
+The algorithm aligns this vector with world up. Gravity fixes roll and pitch
+but leaves the absolute heading free. The nominal five-second window uses
+original converged radar fits. Coverage, gravity magnitude and estimated
+direction uncertainty gate acceptance. Loop B0 failed the original startup
+and its first accepted delayed start was 33.68\,s into the recording.
+
+\subsection{Correct gyroscope drift when a bias is available}
+Loop A0 detects a stop from accepted radar speeds and raw IMU stability.
+Once ten seconds of stop pass the stability and coverage checks, the mean
+raw gyro gives the three-axis offset, assuming zero angular rate. For Loop A0
+it is \((0.103,\,0.979,\,0.150)\,\mathrm{mrad/s}\) in raw IMU axes. The replay
+applies it after confirmation and continues its existing attitude. Urban A0
+and Loop B0 use that offset from startup. The transfer assumes compatible
+IMU axes and stable offset across sessions. A stop-based tilt reset was
+evaluated separately. The preferred endpoint recipe retains the gyro offset
+update alone.
+
+\panel{\textsf{\textbf{Support rules.}}\enspace The rolling replay admits accepted
+radar knots with gaps up to 0.8\,s and raw IMU spacing up to 0.03\,s. It integrates
+on bracketed support. The earlier causal cascade instead used a 0.6\,s hold
+limit. These are separate trajectory policies.}
+
+\newpage
+\section{Choosing a Doppler fit}
+\subsection{Why fitting each scan independently can fail}
+Let \(r_j=d_j+\V{u}_j^\top\V{v}_R\). The Cauchy fit minimizes
+\begin{equation}
+\sum_j \log\!\left(1+(r_j/c)^2\right), \qquad c=0.25\,\mathrm{m/s}.
+\label{eq:cauchy}
+\end{equation}
+Iteratively reweighted least squares uses weights \(1/(1+(r_j/c)^2)\).
+A coherent group of points can pull the fit toward a local minimum. Changing
+the initial velocity can discover another minimum on the same points. The
+initial estimate comes from the recovery cascade. It keeps the original
+converged fit, then tries a guarded Cauchy extension, Cauchy seeded by a
+least-absolute-deviation fit, and finally direct use of that fit. Rejected
+scans are left out of the accepted knot stream.
+
+\begin{center}
+\includegraphics[width=\linewidth]{doppler_modes.pdf}
+\captionof{figure}{Two archived candidate fits to Loop A0 scan 4054. Color
+marks points within 0.5\,m/s of each fit. The panels show 3,933 of 4,266 returns,
+up to 100\,m. Tile scores use the full scan. The two candidates imply very
+different native-axis velocities and have different support. See
+Supplement~\ref{supp:camera} for the matched camera frame and field-of-view check.}
+\label{fig:modes}
+\end{center}
+
+\subsection{Use neighboring scans to seed the alternative}
+The original fit is flagged when its support fraction is below 0.5, its
+condition number exceeds 20, or the cascade used recovery. A flag lowers
+confidence to 0.05, tapering back to one over 0.5\,s on either side. The first
+10\,s of estimator time retain confidence one. Confidence is a measurement
+weight chosen for this algorithm.
+
+For knots within 0.5\,s of any reduced-confidence knot, a robust Huber
+smoother supplies a velocity seed from the rolling buffer. It uses the
+nominal scan-time weights times confidence, so a surviving scan does not
+gain extra weight merely because an adjacent scan was rejected. In the seed
+solve the derivative penalty grows where confidence falls. This makes the
+initial guess rely more on neighboring velocities in weak regions.
+The seed stream uses the zero-offset gyro projection. The seed is mapped
+back into radar axes for one new Cauchy fit. The chosen radar velocity is then
+projected with the corrected gyro and attitude in Eq.~\eqref{eq:lever}.
+
+\subsection{Score spread across the scene}
+For each occupied 10-degree by 10-metre azimuth--range tile with at least ten
+points, compute the fraction satisfying \(|r_j|\le0.5\,\mathrm{m/s}\).
+Average these fractions across tiles. A compact cluster then has less
+influence than under a global inlier count. The reseeded fit wins if it
+converges, differs by at least 0.5\,m/s, and has higher tile support. Its
+inliers must span three directions, occupy at least 10\% of the cloud and
+have condition number at most 100. The speed cap is 40\,m/s. The knot keeps
+its original confidence.
+
+\panel{\textsf{\textbf{Two different uses of smoothing.}}\enspace The robust seed
+helps choose a fit. The final quadratic smoother receives the selected
+observations and controls how rapidly velocity can change.}
+
+\newpage
+\section{Rolling schedule and exact history compression}
+At each tick \(T\), admit radar observations whose availability times have
+arrived. Availability waits for the next nominal radar timestamp for the
+sample-time weight and the right-hand gyro sample for interpolation.
+Freeze selected Doppler modes through \(T-3\,\mathrm{s}\), and release
+smoothed velocities through \(T-4\,\mathrm{s}\), subject to available
+samples. The first window retains about 8\,s behind its previous reseed
+frontier. The 0.25\,s update period gives a measured upper scheduled delay
+of 4.25\,s in the selected replay.
+
+\begin{center}
+\begin{tikzpicture}[x=1.17cm,y=1cm,font=\sffamily\small]
+\draw[flow] (-.25,0) -- (12.15,0);
+\fill[teal,rounded corners=2pt] (0,.32) rectangle (8,.97);
+\fill[rust,rounded corners=2pt] (8,.32) rectangle (11,.97);
+\node[text=white,font=\sffamily\bfseries\small] at (4,.645) {Approx.\ 8 s past context};
+\node[text=white] at (9.5,.645) {3 s look-ahead};
+\foreach \x/\labeltext in {0/{\(\sim T-11\)},7/{\(T-4\)},8/{\(T-3\)},11/{\(T\)}} {
+  \draw[muted] (\x,.10) -- (\x,-.10);
+  \node[below] at (\x,-.12) {\labeltext};
+}
+\draw[teal,very thick] (7,-.72) -- (8,-.72);
+\draw[teal] (7,-.64) -- (7,-.80) (8,-.64) -- (8,-.80);
+\node[below,text=teal] at (7.5,-.79) {1 s final look-ahead};
+\node[left] at (6.74,-.72) {Release cutoff};
+\node[right] at (8.26,-.72) {Reseed cutoff};
+\node[above] at (11,1.02) {Current tick};
+\draw[densely dotted,muted] (11,.13) -- (11,1.04);
+\end{tikzpicture}
+\captionof{figure}{Nominal cutoffs at a single normal tick. The exact left edge
+is anchored to the previous reseed frontier. Several radar knots may be released
+at one tick. The final recording tick can explicitly flush pending knots.}
+\label{fig:clock}
+\end{center}
+
+The final estimate is the minimum of a first-difference quadratic objective
+over the selected measurements \(\V{y}_i\):
+\begin{equation}
+J(\V{v}) =
+ \sum_i w_i\|\V{v}_i-\V{y}_i\|^2
+ +\sum_i\frac{\tau^2}{\Delta t_i}\|\V{v}_{i+1}-\V{v}_i\|^2,
+ \qquad \tau=0.3\,\mathrm{s}.
+\label{eq:smooth}
+\end{equation}
+Here \(w_i\) is nominal sample duration times confidence and \(\Delta t_i\)
+is the spacing between accepted knots. The second term moderates acceleration.
+The normal equations are tridiagonal in time. Using a quadratic final
+objective permits exact condensation of the left boundary.
+
+Suppose older data contribute \(a\|\V{x}\|^2-2\V{b}^{\top}\V{x}\) at the
+oldest retained knot \(\V{x}\). Add that knot's observation \(\V{y}\) with
+weight \(w\) and a coupling \(k=\tau^2/\Delta t\) to the successor \(\V{z}\).
+Minimizing over \(\V{x}\) leaves the same kind of penalty on \(\V{z}\):
+\begin{equation}
+A=w+a,\qquad \V{B}=w\V{y}+\V{b},\qquad
+a_{\rm next}=\frac{kA}{A+k},\qquad
+\V{b}_{\rm next}=\frac{k\V{B}}{A+k}.
+\label{eq:boundary}
+\end{equation}
+Thus the prior history enters through one scalar and one three-component
+vector. The final solver retains about 0.25\,s of explicit committed history.
+Condensation preserves the quadratic solution given the same observations,
+weights and right boundary. The available right boundary and the chosen
+Doppler modes can still differ from the full batch.
+
+On release, integrate once with
+\(\V{p}_{i+1}=\V{p}_{i}+\Delta t_i(\V{v}_{i}+\V{v}_{i+1})/2\).
+Later solves cannot revise emitted knots. Dense plots use the integral of
+the piecewise-linear velocity between committed knots.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small,
+  knot/.style={circle,inner sep=0pt,minimum size=6pt}]
+  \path[use as bounding box] (0,0) rectangle (17,2.5);
+  \node[font=\sffamily\bfseries] at (2.65,2.09) {Evicted history};
+  \node[font=\sffamily\bfseries] at (7.28,2.09) {Boundary term};
+  \node[font=\sffamily\bfseries] at (12.58,2.09) {Explicit final queue};
+  \draw[muted!60] (.92,1.20) -- (4.36,1.20);
+  \foreach \x in {1.05,1.83,2.64,3.44,4.23}
+    \node[knot,fill=muted!45] at (\x,1.20) {};
+  \draw[flow] (4.64,1.20) -- (5.80,1.20);
+  \node[draw=teal,fill=white,rounded corners=2pt,inner sep=6pt]
+    (prior) at (7.28,1.20) {\(a\in\mathbb R,\ \V b\in\mathbb R^3\)};
+  \draw[flow] (prior.east) -- (9.48,1.20);
+  \draw[teal] (9.6,1.20) -- (15.75,1.20);
+  \foreach \x in {9.70,10.53,11.35} \node[knot,fill=teal] at (\x,1.20) {};
+  \foreach \x in {12.45,13.40,14.43,15.65}
+    \node[knot,fill=white,draw=teal] at (\x,1.20) {};
+  \node[text=muted] at (2.65,.44) {Old measurements};
+  \node[text=muted] at (7.28,.44) {Scalar + vector};
+  \node[text=muted] at (10.54,.44) {Retained past};
+  \node[text=muted] at (14.04,.44) {Pending knots};
+\end{tikzpicture}
+\captionof{figure}{Only the first retained knot receives the history term.
+The chain couplings carry that information through the active solve.
+Committed outputs are stored separately from the velocity variables in this queue.}
+\end{center}
+
+\newpage
+\section{Matched trajectory results}
+We compare the selected rolling replay with the current endpoint-priority
+batch estimator on three MSC-RAD4R recordings~\cite{msc}. RTK supplies position
+scoring after inference. Each pair uses the same supported clock, shared
+fixed yaw, initial translation and unit scale. Loop A0 applies its first-stop
+gyro offset after confirmation. Urban A0 and Loop B0 use the Loop A0 offset at
+startup. Loop B0 retains a delayed 33.68\,s startup.
+
+\begin{center}
+\includegraphics[width=\linewidth]{trajectory_comparison.pdf}
+\captionof{figure}{Horizontal trajectories and time-resolved position error.
+Dots mark scored starts, open circles mark RTK ends, and crosses mark
+estimated ends. Each map uses equal metre scales within the panel. Scales
+differ across recordings.}
+\label{fig:paths}
+\end{center}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Endpoint error [m]} & \multicolumn{2}{c}{Trajectory RMS [m]} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Recording & Batch & Rolling & Batch & Rolling & Gate\\
+\midrule
+Urban A0 & 4.255 & 4.257 & 2.595 & 2.637 & Pass\\
+Loop A0  & 7.605 & 5.545 & 13.027 & 12.387 & Pass\\
+Loop B0  & 14.986 & 15.568 & 10.092 & 9.961 & Pass\\
+\bottomrule
+\end{tabular}
+\captionof{table}{Endpoint is the final scored horizontal error norm.
+Trajectory RMS uses all scored horizontal samples. The gate allows at most
+a 5\% increase in each metric, on each recording.}
+\end{center}
+
+On Loop A0 the rolling model reduces the endpoint error by 27\% relative to
+the matched batch. The earlier stop-tilt and fixed Huber model has lower route
+RMS and a larger endpoint error. Supplement~\ref{supp:models} shows the tradeoff.
+The three recordings support this development comparison. Evaluation on a
+fresh drive and an end-to-end timing measurement remain open.
+
+\newpage
+\appendix
+{\sffamily\bfseries\small\color{teal} SUPPLEMENTARY MATERIAL\par}
+\section{Camera context for the two Doppler fits}
+\label{supp:camera}
+\begin{center}
+\includegraphics[width=.68\linewidth]{loop_a0_left_005406.png}
+\captionof{figure}{Unmodified left-camera frame 005406 from the official
+MSC-RAD4R Loop A0 image export. Its timestamp is 10.13\,ms after radar
+scan 004054 in the supplied clocks. A vehicle is visible ahead and there is
+oncoming traffic on the left. Dataset image credit: KAIST MSC Lab.
+\href{https://drive.google.com/file/d/1u4FaKxN2HzuYpOXvh2t5cik2kYUxPibs/view}{Source frame}.}
+\label{fig:camera}
+\end{center}
+
+Traffic makes a competing moving-object fit plausible, but object identity
+requires association. To check the camera's coverage, apply the supplied
+\(T_{C_0R}\) to all full-scan points supporting each candidate in
+Fig.~\ref{fig:modes}. Count points in front of the left camera, then those
+that project into its \(720\times540\) image. The two camera model variants
+give the same in-frame support counts for this scan.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Returns within 0.5\,m/s residual & Original fit & Reseeded fit\\
+\midrule
+Full radar scan & 553 & 1,564\\
+Positive left-camera depth & 84 & 0\\
+In-frame (pinhole or supplied radial distortion) & 27 & 0\\
+\bottomrule
+\end{tabular}
+\captionof{table}{Field-of-view diagnostic for this scan using supplied
+geometry. Positive depth is a geometric test with the calibration convention.
+Pixel inclusion does not establish visibility through occlusion.}
+\end{center}
+
+The reseeded fit's support falls outside the forward left-camera view under
+the supplied transform. The image therefore gives scene context only.
+The counts cannot tell whether the competing returns are static background,
+vehicles or multipath. A single frame also gives no independent object
+velocity. Hardware latency, rectification and point association remain
+uncertain. Camera timing here uses the nearest published image timestamp.
+
+{\small\textsf{\textbf{Provenance.}}\enspace Radar time
+\texttt{1688636754.132862164} and left-camera time
+\texttt{1688636754.142993522}, in Unix seconds.
+\href{https://drive.google.com/file/d/1O91HFs2hkfIB7jX3nIUtuQHjy29ywCzo/view}{Left-camera timestamp index}.}
+
+\newpage
+\section{Window length, mode selection and latency}
+\label{supp:window}
+A short policy can fail before final smoothing begins. In the compact Loop
+A0 replay, hold the schedule and the final smoother fixed and substitute
+batch-selected Doppler modes for rolling choices. Endpoint error moves from
+81.40 to 5.33\,m and route RMS from 48.71 to 12.45\,m. The supplied modes in
+this diagnostic use whole-recording context. This isolates reseeding as the
+larger dependency on a longer window on this drive.
+
+\begin{center}
+\includegraphics[width=\linewidth]{ablation_latency.pdf}
+\captionof{figure}{\textbf{A.} Loop A0 compact replay with rolling mode choices
+(rust) and supplied batch mode choices (teal). Both use the same compact
+quadratic smoother. \textbf{B.} Scheduled release delays for the selected
+policy. Only normal ticks enter the cumulative distribution.}
+\label{fig:ablation}
+\end{center}
+
+\subsection{Operating point and verification}
+The selected configuration was the shortest tested shared pass. Its raw
+buffer spanned at most 11.46\,s and held up to 170 radar records. The
+compressed size of pending point clouds peaked at 12.4\,MB. An
+alternative passed with 9.60\,s of raw buffer at the cost of 5.25\,s scheduled
+delay. The selected policy passed both error guards before the recording-end
+flush as well. Rerunning it on all three drives reproduced the saved
+positions, velocities and release clocks bit for bit. Prefix tests removed
+future inputs and reproduced the corresponding earlier committed knots.
+
+\subsection{What remains open}
+The replay starts from archived per-scan cascade outputs and prepared gyro
+states. A measured peak tick compute time of 0.141\,s covers rolling
+reseeding and smoothing. End-to-end latency also includes acquisition,
+startup, scan recovery, synchronization and transport. Those costs and
+behavior under reordered or missing live inputs remain unmeasured.
+The horizontal guard was evaluated on drives used in development. It
+provides no vertical accuracy guarantee. Absolute heading, calibration
+transfer and generalization require independent evidence.
+
+\newpage
+\section{Other estimators and design comparisons}
+\label{supp:models}
+\begin{center}
+\includegraphics[width=\linewidth]{model_tradeoff.pdf}
+\captionof{figure}{Loop A0 tradeoff on the common scored clock. Lower and
+farther left is better. The fixed Huber model with a stop tilt reset has
+the lowest route RMS among these five models. The selected rolling replay
+has the smallest endpoint error among the five shown.}
+\end{center}
+
+\subsection{Radar recovery and mode selection}
+In the endpoint component study, removing the recovery cascade produced a
+1.33\,s unsupported radar gap on Loop A0. Removing spatial mode selection
+raised the endpoint error from 7.67 to 48.80\,m in the matched bias-only
+ablation. These solve different problems. Recovery keeps the pipeline supplied
+when a scan fit fails. Reseeding revisits unreliable but accepted fits.
+Removing radar confidence entirely helped Loop A0's endpoint but worsened
+Loop B0's. The shared recipe keeps geometry and recovery weighting.
+
+\subsection{Gyro correction and final smoothing}
+In the earlier adaptive-smoothing replay, Loop A0 horizontal RMS was
+26.169\,m with zero offset, 21.973\,m with the full stop offset, and
+17.171\,m with the offset and tilt reset. Fixed Huber smoothing with that
+tilt reset reached 9.679\,m RMS. The later endpoint recipe changed both
+tilt handling and final loss. Its 7.605\,m endpoint came with 13.027\,m
+route RMS. The progression in the figure compares complete recipes.
+It cannot attribute the combined difference to one component.
+
+\subsection{Other ways to aid the trajectory}
+In a separate fixed-moderate-smoothing study, short accelerometer transport
+gave little gain over radar-only neighbor averaging. A soft lateral constraint
+lowered sideways turn error in the nominal geometry. A shift of the assumed
+vehicle point or a change in its mounting yaw could erase the gains.
+The coupled turn-speed constraint failed the Urban trajectory guard.
+The preferred pipeline keeps the measured radar--IMU geometry and
+integrates the three velocity components without those vehicle priors.
+
+{\small\textsf{\textbf{Evidence and reproduction.}}\enspace Saved runs under
+\texttt{results/} include the endpoint component audit, fixed-lag replay,
+and the earlier stop-validation, horizontal follow-up and turn-aiding studies.
+The accompanying README lists the run identifiers and build commands.
+The figure script checks the saved trajectory, tile and camera-coverage values.}
+
+{\small
+\begin{thebibliography}{1}
+\setlength{\itemsep}{0pt}
+\bibitem{msc}
+M. Choi et al. MSC-RAD4R: ROS-Based Automotive Dataset With 4D Radar.
+\emph{IEEE Robotics and Automation Letters}, 8(11), 7194--7201, 2023.
+\href{https://doi.org/10.1109/LRA.2023.3307005}{doi:10.1109/LRA.2023.3307005}.
+\end{thebibliography}
+}
+\end{document}

@@ -1,0 +1,9 @@
+{
+  "results/20261119-radical-endpoint-02/report.json": "54b8a773bb4057485a91e4a07cf091e8af66f6f62cd681af44ba7d53b9636e57",
+  "results/20261119-radical-endpoint-02/moving.npz": "e2ec1bbcf85caeaee3f9727721ea23fe8241698e67129f622a931619f3c0ee40",
+  "results/20261119-radical-endpoint-02/stopped.npz": "c2c18779ae6959021628f0e5febaf443333936b803268d9f569ffee92f162eb0",
+  "results/20261119-radical-hann-pilots-02/report.json": "234e0f6f73e17d4f1a5e8f83b6d4023815dccc6284b43850283c5d38e8a174c0",
+  "results/20261119-radical-hann-pilots-02/moving.npz": "beb0c87284a0b6cd909e99e09f5e9d58967bcfac415d7dba84c80be92fe6ac5a",
+  "results/20261119-radical-hann-pilots-02/stopped.npz": "20b99bf62b85db5be08210f2f12c51de16ca9f1271e496f16e0fe8824fdb0c85",
+  "communication/figures/radical-hann-comparison/make_figures.py": "3624fc4c5de77ad2ab1003d6bf16d53b9a81eb4e3c701f934ce144b38e231e65"
+}

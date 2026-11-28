@@ -1,0 +1,8 @@
+# Fixed development assumptions, not fitted against the TLS trajectory.
+# Isotropic starting values informed by short stationary std*sqrt(dt) proxies.
+# Not identified noise densities or guaranteed conservative bounds; bias RW is assumed.
+accel_density = 0.01 # m/s^2 / sqrt(Hz)
+gyro_density = 0.0003 # rad/s / sqrt(Hz)
+gyro_bias_rw = 0.00001 # rad/s / sqrt(s)
+accel_bias_rw = 0.001 # m/s^2 / sqrt(s)
+nis_gate = 16.266236 # chi-square 3 DOF 99.9%

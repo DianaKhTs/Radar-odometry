@@ -1,0 +1,26 @@
+{
+  "URBAN_A0": {
+    "source_run": "20261117-msc-initialization-02",
+    "scope": "Development recording",
+    "method": "control_5s_1s",
+    "matched_start_unix_s": 1680408833.297183,
+    "samples": 16040,
+    "duration_s": 80.18802261352539,
+    "reference_distance_m": 685.0929295584345,
+    "horizontal_rmse_m": 3.23859687553202,
+    "height_rmse_m": 7.716254569242786,
+    "endpoint_error_m": 8.302732518001664
+  },
+  "LOOP_A0": {
+    "source_run": "20261117-msc-loop-supported-prefix-01",
+    "scope": "Conditional prefix only; full frozen admission failed",
+    "method": "control_5s_1s",
+    "matched_start_unix_s": 1688636503.9969316,
+    "samples": 37712,
+    "duration_s": 188.52905225753784,
+    "reference_distance_m": 1270.999788468393,
+    "horizontal_rmse_m": 20.238659067141178,
+    "height_rmse_m": 37.57412538554976,
+    "endpoint_error_m": 106.45035476455888
+  }
+}

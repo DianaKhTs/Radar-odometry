@@ -1,0 +1,40 @@
+{
+  "version": "msc-velocity-recovery-development-v1",
+  "role": "User-authorized development on consumed Loop A0, Urban regression; not independent validation",
+  "base_config": "configs/msc_radar_imu_candidate.json",
+  "startup_s": 5.0,
+  "cauchy_scale_m_s": 0.25,
+  "initial_iterations": 200,
+  "maximum_cauchy_iterations": 1000,
+  "cauchy_tolerance": 1e-07,
+  "l1_time_limit_s": 5.0,
+  "support": {
+    "doppler_std_m_s": 0.1,
+    "bearing_std_deg": 1.0,
+    "sigma_multiplier": 3.0,
+    "minimum_points": 20,
+    "minimum_fraction": 0.1,
+    "maximum_condition": 100.0,
+    "status": "Engineering recovery-only admission guards, not calibrated validity probabilities. A solver optimum need not be ego-motion. Existing converged outputs are unchanged."
+  },
+  "methods": [
+    "reject_hold_200",
+    "extend_numeric",
+    "extend_cauchy",
+    "l1_fallback",
+    "l1_cauchy",
+    "cascade",
+    "best_cauchy"
+  ],
+  "cascade": "Unchanged converged 200-step fit; otherwise admitted strict Cauchy extension, then admitted L1-initialized Cauchy, then admitted L1; otherwise reject",
+  "failure_policy": "Skip rejected scans, hold last accepted native radar velocity only up to original 0.6-s age ceiling; stop permanently at first unsupported IMU sample; no zero filling, restarts or inertial coasting. Original batch-admission failure remains a separate immutable control.",
+  "temporal_policy": "Record consecutive velocity jumps, no hard acceleration gate without a validated dynamics/uncertainty model",
+  "covariance_policy": "Original Cauchy covariance only for unchanged first-five-second bootstrap. No calibrated L1/fallback covariance is claimed, no ESKF use. If startup scans reject, initialization fails rather than fabricating covariance.",
+  "evaluation": "Same 5-s initialization and raw gyro/extrinsics for every method, full SO3, no vertical clamp. Compare identical common supported IMU interval and report each native supported interval separately. Initial 2-s moving yaw gauge, XY yaw+translation ATE, horizontal RMS, 1/10-s increments, XY endpoint, course proxy, height diagnostics, coverage, continuous availability and solver/runtime costs. No retuning on references.",
+  "regression": "Default Cauchy raw fits must exactly match previous per-scan audit; unchanged original trajectory prefix must match. Urban has no frozen nonconvergence and should remain identical.",
+  "completion": "Report failures as well as successes; do not choose from scan convergence alone. Any selected new policy requires a newly frozen untouched-recording test before a generalization claim.",
+  "solver_reference": "https://docs.scipy.org/doc/scipy/reference/optimize.linprog-highs.html",
+  "best_cauchy": "On rejected initial fits, compare admitted extended and L1-initialized Cauchy solutions on identical Cauchy objective; choose warm only for relative objective improvement >1e-9; otherwise prefer extension. If neither admitted, use admitted L1 or reject.",
+  "pilot_amendment": "Radar-only 3-scan pilot exposes different Cauchy local minima on scan3131. Added cost-comparison method before full trajectory/reference scoring; same support/termination thresholds, extension-first cascade retained. A support fraction of0.0995 versus engineering0.10 reveals guard sensitivity; add explicit convergence-only extension ablation before full runs, without altering the guards.",
+  "extend_numeric": "Numerical ablation: same original convergence-only admission at up to1000 Cauchy iterations, without added recovery support guards. Separates numerical termination from new support guards; not assumed physically trustworthy."
+}

@@ -1,0 +1,25 @@
+{
+  "version": "msc-offline-velocity-smoothing-development-v1",
+  "role": "User-authorized offline development on consumed Urban A0 and Loop A0; unchanged causal cascade is control",
+  "maximum_bracket_s": 0.8,
+  "measurement_sigma_m_s": 0.3,
+  "huber_delta": 1.5,
+  "maximum_iterations": 100,
+  "tolerance_m_s": 1e-5,
+  "methods": [
+    {"name":"causal_hold", "kind":"causal"},
+    {"name":"linear", "kind":"linear"},
+    {"name":"accel_l2_0p3", "kind":"smooth", "order":1, "tau_s":0.3, "loss":"quadratic"},
+    {"name":"accel_huber_0p1", "kind":"smooth", "order":1, "tau_s":0.1, "loss":"huber"},
+    {"name":"accel_huber_0p3", "kind":"smooth", "order":1, "tau_s":0.3, "loss":"huber"},
+    {"name":"accel_huber_1", "kind":"smooth", "order":1, "tau_s":1.0, "loss":"huber"},
+    {"name":"jerk_huber_0p3", "kind":"smooth", "order":2, "tau_s":0.3, "loss":"huber"}
+  ],
+  "outages": {"durations_s":[0.2,0.5,2.0], "moving_quantiles":[0.3333333333333333,0.6666666666666666], "minimum_speed_m_s":3.0, "startup_guard_s":10.0, "tail_guard_s":10.0, "recovery_s":5.0},
+  "model": "Accepted native radar velocities are transformed to world at their timestamps with unchanged raw-gyro attitude and rotational lever correction. Integral uses exact antiderivative of piecewise-linear world velocity (trapezoidal at knots). No pose endpoint constraint, scale fit, height clamp, orientation update or ESKF.",
+  "objective": "sum q_i*rho((u_i-y_i)/sigma) + tau^(2*order)/(2*sigma^2)*sum h_j*(D_order u)_j^2 per world component. q_i are nominal timestamp quadrature weights; masking removes them without redistributing missing information. Order1 penalizes acceleration; order2 is a discrete jerk proxy on irregular knots. Robust IRLS weights are optimization weights, not calibrated precision.",
+  "uncertainty": "Common engineering sigma0.3m/s for all accepted cascade observations including recovered fits; not a fitted/calibrated covariance. No noise transfer or true uncertainty claim.",
+  "gap_policy": "Use only accepted/unmasked observations. No extrapolation and no smoothing across accepted-knot gaps >0.8s. Stop permanently at first unsupported output interval; long-gap continuation cannot count as recovery. Causal control retains original 0.6-s age limit.",
+  "evaluation": "Identical initialization/raw gyro/extrinsics, input/reference hashes, native and common supported intervals per case. Primary initial yaw is fixed from clean causal first2s for all methods (scoring only); whole-route XY yaw+translation ATE secondary. Horizontal RMS,1/10s XY increments,endpoint,course proxy,height,coverage,runtime,masked outage/recovery displacement versus RTK and clean method. Save all inference before reading reference. No online availability or independent validation claim.",
+  "selection": "Report all predeclared settings per sequence; no further reference-driven sweep. Improvement must balance local error,endpoint and masking behavior while retaining genuine acceleration/turns. Do not automatically promote the smallest ATE. Any later chosen setting needs a fresh frozen independent test."
+}

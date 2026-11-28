@@ -1,0 +1,116 @@
+{
+  "version": "msc-moving-v1",
+  "role": "Exploratory MSC development protocol; not frozen SNAIL transfer",
+  "bootstrap_s": 5.0,
+  "bias_initialization": "zero gyro/accel bias with uncertain prior, not estimated from motion",
+  "initial_tilt_std_deg": 5.0,
+  "initial_yaw_std_deg": 5.0,
+  "gyro_bias_prior_std_rad_s": 0.01,
+  "accel_bias_prior_std_m_s2": 0.2,
+  "covariance": {
+    "doppler_std_m_s": 0.1,
+    "bearing_std_deg": 1.0,
+    "floor_std_native_m_s": [
+      0.05,
+      0.1,
+      0.05
+    ],
+    "status": "engineering assumptions, no reference fit or SNAIL floor reuse"
+  },
+  "wls_snr": {
+    "reference_db": 10.0,
+    "sigma_multiplier_clip": [
+      0.5,
+      5.0
+    ],
+    "status": "heuristic SNR variance assumption; not calibrated"
+  },
+  "cauchy_scale_m_s": 0.25,
+  "max_irls_iterations": 200,
+  "ransac_threshold_m_s": 0.25,
+  "ransac_trials": 100,
+  "ransac_seeds": [
+    0,
+    1,
+    2
+  ],
+  "tilt": {
+    "window_s": 2.0,
+    "update_interval_s": 2.0,
+    "max_radar_gap_s": 0.2,
+    "max_imu_gap_s": 0.03,
+    "gravity_tolerance_m_s2": 0.4,
+    "force_floor_m_s2": 0.1,
+    "max_tilt_std_deg": 1.5,
+    "tilt_gain": 0.2,
+    "max_correction_deg": 0.5
+  },
+  "snail_noise": {
+    "accel_density": 0.01,
+    "gyro_density": 0.0003,
+    "gyro_bias_rw": 1e-05,
+    "accel_bias_rw": 0.001,
+    "nis_gate": 16.266236
+  },
+  "kalibr_noise": [
+    0.00898871744211,
+    0.00217909117443,
+    3.56421180759e-05,
+    9.50801594079e-05
+  ],
+  "kalibr_status": "values from supplied calibration report; not independently verified",
+  "noise_sweeps": {
+    "all_multipliers": [
+      1,
+      3,
+      10,
+      30
+    ],
+    "individual_white_multipliers": [
+      3,
+      10,
+      30
+    ],
+    "all10_bias_multipliers": [
+      1,
+      30
+    ],
+    "update_spacing_s": [
+      0.2,
+      0.5
+    ],
+    "anisotropic_proxy_multiplier": 10,
+    "stop_mode": "gyro only; separate x10 ablation",
+    "policy": "predeclared bounded development cases; no automatic promotion to candidate-v1"
+  },
+  "outages": {
+    "durations_s": [
+      0.5,
+      2.0,
+      5.0
+    ],
+    "moving_quantiles": [
+      0.3333333333333333,
+      0.6666666666666666
+    ],
+    "speed_threshold_m_s": 1.0,
+    "recovery_s": 5.0
+  },
+  "max_radar_age_s": 0.6,
+  "stress_age_s": 6.0,
+  "evaluation": {
+    "reference": "unmodified RTK antenna positions; unknown antenna-IMU lever arm, no status/covariance",
+    "alignment": "yaw+translation no scale primary; SE3 no scale secondary; first2s yaw gauge for endpoint/increments/course",
+    "full_attitude_rpe": "unavailable",
+    "course_proxy_min_speed_m_s": 3.0,
+    "initial_alignment_s": 2.0,
+    "reference_guard_s": 0.5,
+    "course_window_s": 1.0,
+    "reference_origin": "RTK antenna; unknown fixed offset from IMU; no estimated correction"
+  },
+  "excluded": {
+    "stationary_updates": "no certified standstill; zero-update variants duplicate unchanged ESKF",
+    "moving_noise_proxy": "std*sqrt(dt) from a moving prefix is not stationary noise",
+    "tight_filter_factor_graph": "not implemented; not evaluated"
+  }
+}

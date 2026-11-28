@@ -1,0 +1,77 @@
+{
+  "update_period_s": 0.25,
+  "maximum_endpoint_increase_fraction": 0.05,
+  "maximum_rms_increase_fraction": 0.05,
+  "policies": [
+    {
+      "name": "short",
+      "history_s": 1,
+      "seed_lag_s": 0.5,
+      "final_lag_s": 0.25
+    },
+    {
+      "name": "balanced",
+      "history_s": 2,
+      "seed_lag_s": 1,
+      "final_lag_s": 0.5
+    },
+    {
+      "name": "compact",
+      "history_s": 3,
+      "seed_lag_s": 1.5,
+      "final_lag_s": 0.75
+    },
+    {
+      "name": "medium",
+      "history_s": 4,
+      "seed_lag_s": 2,
+      "final_lag_s": 1
+    },
+    {
+      "name": "long",
+      "history_s": 6,
+      "seed_lag_s": 3,
+      "final_lag_s": 2
+    },
+    {
+      "name": "extended",
+      "history_s": 10,
+      "seed_lag_s": 5,
+      "final_lag_s": 3
+    },
+    {
+      "name": "condensed-short",
+      "history_s": 1,
+      "seed_lag_s": 0.5,
+      "final_lag_s": 0.25,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "condensed-compact",
+      "history_s": 2,
+      "seed_lag_s": 1,
+      "final_lag_s": 0.75,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "condensed-medium",
+      "history_s": 4,
+      "seed_lag_s": 2,
+      "final_lag_s": 1,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    },
+    {
+      "name": "condensed-long",
+      "history_s": 6,
+      "seed_lag_s": 3,
+      "final_lag_s": 2,
+      "final_history_s": 0.25,
+      "condense_final_history": true
+    }
+  ],
+  "protocol": "Simulate fixed cadence on archived per-scan cascade outputs and raw clouds. Every knot is committed at most once per stage. Feed confidence and nominal sample weights only with their observed support. Frozen calibration, radar and smoothing settings. EOS flush scored explicitly. Reference for scoring only.",
+  "refinement": "If robust seed smoothing hits its original iteration cap, use quadratic seed smoothing for that tick. Condensed policies summarize discarded final-smoother measurements. Both refinements tested separately after initial prefixes."
+}

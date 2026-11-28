@@ -1,0 +1,298 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs,tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{navy}{HTML}{16394C}
+\definecolor{blue}{HTML}{176B9A}
+\setbeamercolor{structure}{fg=blue}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamercolor{title}{fg=navy}
+\setbeamercolor{block title}{fg=white,bg=navy}
+\setbeamercolor{block body}{bg=blue!5}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hspace{.5cm}\scriptsize Radar--inertial odometry\hfill\insertframenumber\hspace{.5cm}\vspace{.25cm}}
+\setbeamersize{text margin left=.7cm,text margin right=.7cm}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\newcommand{\src}[1]{\vfill{\tiny\color{gray}#1}\par}
+\newcommand{\msg}[1]{\begin{block}{}#1\end{block}}
+\title{Robust radar--inertial odometry}
+\subtitle{Automotive baselines, fusion tradeoffs and tilt stability}
+\author{Research progress meeting}
+\date{16 November 2026}
+\begin{document}
+\begin{frame}\titlepage
+\note{Suggested timing: 20 minutes for the main slides, followed by discussion and technical backup. This deck includes the latest acceleration-compensated tilt study. All trajectory results remain development evidence.}
+\end{frame}
+\begin{frame}{Progress and current conclusion}
+\begin{itemize}
+\item Reproducible pipeline on three automotive recordings.
+\item Robust Doppler fits reduce velocity error substantially relative to OLS.
+\item Default ESKF underperforms radar--gyro. Higher process noise improves ATE and long outages, with worse nominal local RPE.
+\item New compensated tilt aiding reduces development ATE. Fresh validation remains the next gate.
+\end{itemize}
+\msg{The main remaining problem is stable attitude and bias estimation over a drive.}
+\note{Software validation, frozen velocity transfer and post-test trajectory diagnostics are different evidence levels. Negative results guide the next experiment rather than being discarded.}
+\end{frame}
+\begin{frame}{Research objective and scope}
+\begin{columns}[T]
+\column{.48\textwidth}\textbf{Estimate during inference}
+\begin{itemize}\item Vehicle velocity, orientation and metric trajectory.
+\item Automotive FMCW radar and raw inertial channels.
+\item No GNSS, lidar or camera motion inputs.\end{itemize}
+\column{.48\textwidth}\textbf{Evaluate the added complexity}
+\begin{itemize}\item When does fusion improve a physical baseline?
+\item Which errors accumulate into drift?
+\item What happens when radar measurements disappear?\end{itemize}
+\end{columns}
+\msg{Current scope: verified baselines and loose fusion. Tight fusion and smoothing remain conditional.}
+\note{Lidar-derived references enter evaluation only. The radar-only comparison additionally uses scan geometry for yaw. That information difference must be disclosed.}
+\end{frame}
+\begin{frame}{Data and protocol status}
+\small
+\begin{tabular}{llll}\toprule
+SNAIL recording & Conditions & Trajectory interval & Current role\\\midrule
+20231208/data1 & Clear, day & 130.4 s / 274.6 m & Pilot development\\
+20240113/data1 & Clear, day & 197.1 s / 540.7 m & Revised development\\
+20231213/data1 & Rain, night & 113.2 s / 275.8 m & Post-test diagnostics\\\bottomrule
+\end{tabular}
+\vspace{.35cm}
+\begin{itemize}\item ARS548 radar, raw MTi3DK acceleration/gyro, supplied extrinsics.
+\item TLS-map lidar reference, converted to the evaluated sensor origin.
+\item Repeated Starlake Tower route limits geographic independence.
+\item Dec 13 frozen velocity transfer succeeded. Its frozen trajectory initializer failed before the revised-start diagnostics.\end{itemize}
+\src{Sources: baseline-study-pilot-01, baseline-study-january-01, posttest-20231213-first-stop-01; SNAIL documentation [1].}
+\note{Durations describe the common trajectory evaluation intervals, not nominal recording metadata. January became development data after protocol revision. Asterisks identify Dec 13 in subsequent charts. Its velocity transfer is frozen but its trajectory results use the post-test start revision.}
+\end{frame}
+\begin{frame}{Static-scene Doppler measurement model}
+\begin{columns}
+\column{.47\textwidth}
+\begin{tikzpicture}[scale=.8,>=Latex]
+\draw[->,thick] (0,0)--(4,0) node[right] {$x_R$};
+\draw[->,thick] (0,0)--(0,3) node[above] {$y_R$};
+\fill[blue] (0,0) circle (.09) node[below left] {radar};
+\fill[navy] (3.2,2.4) circle (.09) node[above] {static target};
+\draw[->,thick] (0,0)--(3.2,2.4) node[midway,above left] {$u_j^R$};
+\draw[->,very thick,blue] (0,0)--(2.3,.5) node[right] {$v_R^R$};
+\end{tikzpicture}
+\column{.50\textwidth}
+\[d_j=-{u_j^R}^{T}v_R^R+\epsilon_j\]
+\begin{itemize}\item Positive-away Doppler, in m/s.
+\item Static targets reveal projected radar translation.
+\item Diverse bearings support 3D recovery.
+\item Moving returns violate the inlier model.\end{itemize}
+\end{columns}
+\msg{A scan estimates radar-origin translation. Angular velocity requires additional information.}
+\note{The schematic is planar for readability, while the implementation solves a three-dimensional system. The Doppler sign is supported by comparison with the actual reference. Robust fits cannot eliminate all common calibration errors.}
+\end{frame}
+\begin{frame}{Robust velocity estimation}
+\[\hat v=\arg\min_v\sum_j\rho\!\left((d_j+{u_j^R}^{T}v)/s\right)\]
+\small
+\begin{tabular}{p{2.7cm}p{9.6cm}}\toprule
+Method & Implementation\\\midrule
+OLS / WLS & SVD solve. Doppler-only WLS uses reported Doppler sigma.\\
+RANSAC + refit & 100 three-point hypotheses, threshold 0.25 m/s, one inlier refit.\\
+Cauchy / Welsch & OLS-initialized IRLS, scale 0.25 m/s, at most 50 iterations, relative step tolerance $10^{-7}$.\\\bottomrule
+\end{tabular}
+\vspace{.2cm}
+\begin{itemize}\item Constant Doppler sigma makes this WLS identical to OLS.
+\item Robust influence weights do not define physical inverse variance.
+\item Rank, convergence and tail behavior all need checking.\end{itemize}
+\note{The displayed objective describes the M-estimator cases. RANSAC instead optimizes consensus. A redescending loss can converge to a poor local minimum even when the stopping condition is satisfied.}
+\end{frame}
+\begin{frame}{Robust Doppler fitting transfers across recordings}
+\centering\includegraphics[width=.92\textwidth,height=4.7cm,keepaspectratio]{figures/velocity.pdf}\par
+\small Cauchy vector RMSE: \textbf{0.07571 / 0.07658 / 0.06650 m/s}.\\
+Welsch has a converged January tail failure. RANSAC bars use seed 0.
+\src{Velocity-reference-10seeds/seed-00, validation-20240113-velocity-01, heldout-20231213-velocity-01. Common scans: 2505 / 3841 / 2076. Dec 13 velocity uses frozen settings.}
+\note{Pilot RANSAC across ten seeds is 0.083809 plus or minus 0.000298 m/s sample standard deviation, not a confidence interval. The tiny Cauchy/Welsch pilot difference does not establish universal superiority. The January Welsch outlier reaches about 5.63 m/s despite convergence.}
+\end{frame}
+\begin{frame}{Radar--gyro trajectory baseline}
+\[v_I^I=R_{IR}v_R^R-(\omega_m^I-b_g^I)\times\ell_{IR}^I\]
+\[\dot p^W=R_{WI}v_I^I,\qquad\dot R_{WI}=R_{WI}[\omega_m^I-b_g^I]_\times\]
+\begin{itemize}\item $R_{AB}$ maps B into A. $\ell_{IR}^I$ points from IMU to radar.
+\item Certified stationary initialization supplies tilt and gyro bias. Yaw is a gauge.
+\item SO(3) integration uses actual timestamps and the rotational lever arm.
+\item Hold radar-axis velocity between arrivals. Nominal age limit: 0.6 s.\end{itemize}
+\msg{Accelerometers initialize the baseline. Driving translation comes from radar velocity.}
+\note{There is no accelerometer translational integration during driving in this baseline. Therefore gravity subtraction is not its direct driving drift mechanism. Relative tilt changes still rotate forward velocity into world height.}
+\end{frame}
+\begin{frame}{Evaluation separates global fit from accumulated drift}
+\begin{itemize}\item \textbf{Velocity:} vector RMSE on common scans, at the radar origin in radar axes.
+\item \textbf{ATE:} one rigid SE(3) fit without scale, at the IMU origin.
+\item \textbf{RPE:} exact 1 s / 10 s intervals, with starts every second.
+\item \textbf{Endpoint:} initial-pose alignment, separate horizontal and signed height errors.
+\item \textbf{Outages:} local displacement and recovery errors, without a fitted local alignment.\end{itemize}
+\msg{Better globally aligned ATE can coexist with worse local motion estimates.}
+\note{Controlled comparisons share inputs, initialization and evaluation intervals within each recording. The gyro-calibration study separately uses the common lidar origin. Do not merge its metrics with the IMU-origin tables without conversion.}
+\end{frame}
+\begin{frame}{Loose ESKF: implemented and numerically tested}
+\[x=(p^W,v^W,R_{WI},b_g^I,b_a^I),\qquad\delta x\in\mathbb R^{15}\]
+\[h_R=R_{IR}^{T}\left(R_{WI}^{T}v^W+(\omega_m^I-b_g^I)\times\ell_{IR}^I\right)\]
+\begin{itemize}\item Midpoint IMU propagation and fresh radar event-time updates.
+\item Full velocity covariance, innovation gating and Joseph updates.
+\item Right-multiplicative attitude error and SO(3) reset.
+\item Finite-difference Jacobian, synthetic bias and dropout checks.\end{itemize}
+\msg{Numerical correctness does not establish a calibrated real-data noise model.}
+\src{Implementation: eskf.py. Rotation and error-state background: Sol\`a [4].}
+\note{The covariance is conditional on fixed robust weights and bearings, with empirical floors/inflation fitted on the pilot first half. Common errors and temporal correlations remain approximate. Held radar velocities are never repeatedly fused as fresh observations.}
+\end{frame}
+\begin{frame}{Fusion trades local accuracy for a better global fit}
+\centering\includegraphics[width=.98\textwidth,height=4.7cm,keepaspectratio]{figures/fusion.pdf}\par
+\small Default ESKF is worse than radar--gyro. The $\times10$ case lowers ATE,\\
+but radar--gyro has lower 1 s RPE on every recording.
+\src{Matched revised initialization. Dec 13* is post-test development. Multiplying all four process-noise densities by 10 multiplies variances by 100.}
+\note{ATE baseline/default/x10: pilot 0.947/2.747/0.838 m, January 1.634/4.127/0.504 m, Dec 13 0.684/1.999/0.395 m. Higher-noise settings remain diagnostic comparators, not an identified physical stochastic model.}
+\end{frame}
+\begin{frame}{Long radar outages reveal a useful inertial benefit}
+\centering\includegraphics[width=.91\textwidth,height=4.5cm,keepaspectratio]{figures/outages.pdf}\par
+\small Two input-selected moving locations per development recording.\\
+Held-baseline age cap: 6 s for stress testing, versus 0.6 s nominal.
+\src{Baseline-study-pilot-01 / baseline-study-january-01. Local 5 s displacement error. Stop evidence recomputed after radar masking.}
+\note{All four shown long-outage cases favor x10 ESKF. Gains are motion-dependent and not universal at short durations. Next-five-second recovery can favor the baseline. Reacquiring radar does not automatically repair accumulated position error. A simple inertial-coasting comparator remains missing.}
+\end{frame}
+\begin{frame}{Stop updates produce mixed gains}
+\small
+\begin{tabular}{lrr}\toprule
+Method / ATE [m] & Dec 08 & Jan 13\\\midrule
+Radar--gyro & 0.947 & 1.634\\
+Radar--gyro + stop-bias refresh & 0.961 & 1.586\\
+Default ESKF & 2.747 & 4.127\\
+Default ESKF + ZUPT and ZARU & 2.317 & 2.907\\
+ESKF $\times10$ & 0.838 & 0.504\\
+ESKF $\times10$ + ZUPT and ZARU & 0.841 & 0.647\\\bottomrule
+\end{tabular}
+\vspace{.25cm}
+\begin{itemize}\item Causal radar/IMU stationarity evidence, finite observation uncertainty.
+\item Stops mostly occur near endpoints, limiting correction during driving.
+\item Stop updates help default ESKF but worsen its stronger-noise comparator.\end{itemize}
+\src{Stop-pilot-03 / stop-validation-02 and baseline-study reports. ZUPT: zero velocity. ZARU: zero angular rate.}
+\note{No flags coincide with reference speed above 0.2 m/s in these runs, but low-speed motion remains ambiguous. Spaced finite-covariance pseudo-observations do not prove exact-zero labels or full filter consistency.}
+\end{frame}
+\begin{frame}{The frozen test exposed an initialization failure}
+\begin{columns}[T]
+\column{.48\textwidth}\textbf{Frozen Dec 13 protocol}
+\begin{itemize}\item Initialization window: 5--10 s.
+\item Vehicle starts moving near 8 s.
+\item Radar Mahalanobis P95: 808.9, gate 16.27.
+\item Acceleration-block std: 0.296 m/s$^2$, limit 0.10.\end{itemize}
+\column{.48\textwidth}\textbf{Separate post-test revision}
+\begin{itemize}\item First certified 5 s window.
+\item Start accepted at 5.0439 s.
+\item Gates and noise settings unchanged.
+\item Fresh validation required.\end{itemize}
+\end{columns}
+\msg{The gates correctly reject motion. Later Dec 13 trajectories do not constitute a passed frozen test.}
+\src{Heldout-20231213-protocol-01/frozen\_failure.txt; posttest-20231213-first-stop-01.}
+\note{This reveals a portability failure of the fixed-start assumption, not unusable sensor data. Although the revision uses no reference input, development after this failure consumes the recording as trajectory test data.}
+\end{frame}
+\begin{frame}{Vertical drift has sequence-dependent contributors}
+\centering\includegraphics[width=.94\textwidth,height=4.7cm,keepaspectratio]{figures/oracles.pdf}\par
+\small\textbf{Evaluation-only oracles.} Reference orientation leaves pilot drift,\\
+but reverses the height-error sign on January and Dec 13*.
+\src{Vertical-drift-diagnosis-03. Initial-pose alignment, IMU origin, unchanged radar hold policy.}
+\note{Reference velocity almost removes pilot height drift but increases its magnitude on the other recordings. Thus radar and relative-attitude errors partly cancel there. These conditional controls do not uniquely identify physical faults and cannot serve as viable estimators.}
+\end{frame}
+\begin{frame}{Relative tilt projects forward motion into height}
+\[|\delta v_z|\simeq|v_{forward}\,\delta\theta_{pitch}|\]
+\begin{columns}[T]
+\column{.48\textwidth}\textbf{Sensitivity example}
+\[5\ \mathrm{m/s}\times0.5^\circ\simeq0.044\ \mathrm{m/s}\]
+If sustained, this accumulates about 4.4 m in 100 s.
+\column{.48\textwidth}\textbf{Diagnostics}
+\begin{itemize}\item Relative tilt maxima: 1.15 / 3.15 / 2.17 degrees.
+\item LOS geometry is weakest near vertical.
+\item Small fitted frame/time corrections leave long-term drift.\end{itemize}
+\end{columns}
+\msg{Driving specific force contains motion acceleration. Gravity aiding needs compensation.}
+\note{The sensitivity example assumes constant pitch error and does not predict a particular measured trajectory. Initial-pose alignment removes fixed initial tilt, while relative tilt changes remain. Noncausal future-stop bias interpolation helps January but worsens pilot, so it stays diagnostic.}
+\end{frame}
+\begin{frame}{New candidate: acceleration-compensated tilt aiding}
+\[f^I-b_a^I=\dot v_I^I+\omega^I\times v_I^I+g_{up}^I\]
+\[\hat g_{end}=\frac1T\int_{start}^{end}D_{end,s}(f_s-b_a)\,ds
+-\frac{v_{end}-D_{end,start}v_{start}}T\]
+\small
+\begin{itemize}\item $D_{end,s}$ transports vectors into window-end IMU axes using gyro.
+\item Lever-arm-corrected radar endpoint velocities account for translation and turning without noisy direct differentiation.
+\item Past 2 s windows, spaced at least 2 s. Gain 0.2, correction cap $0.5^\circ$.
+\item Gap, gravity-magnitude and conditional uncertainty guards.\end{itemize}
+\src{tilt\_aiding.py; configs/tilt\_aiding.toml; compensated-tilt-01. Opt-in development candidate.}
+\note{No direct yaw observation or position reset. Guards include radar gaps above 0.2 s, IMU gaps above 30 ms, gravity magnitude outside g plus or minus 0.4 m/s squared and conditional transverse angular standard deviation above 1.5 degrees. The force floor is 0.1 m/s squared. Correlation and bias approximations remain.}
+\end{frame}
+\begin{frame}{Compensation improves development ATE and height drift}
+\centering\includegraphics[width=.99\textwidth,height=4.7cm,keepaspectratio]{figures/tilt.pdf}\par
+\small Compensated ATE: \textbf{0.837 / 0.967 / 0.377 m}.\\
+January endpoint height changes from $-4.038$ m to $-0.852$ m.
+\src{Compensated-tilt-01, IMU-origin metrics. All recordings are development evidence. Dec 13* uses revised initialization.}
+\note{Raw data, initialization, extrinsics and radar velocities are unchanged. Parameters were fixed before inspecting these outcomes. Applied compensated updates: 54/87/50. The matched uncompensated control omits endpoint acceleration subtraction and worsens pilot and January drift.}
+\end{frame}
+
+\begin{frame}{January trajectory: height improves, horizontal shape changes little}
+\centering\includegraphics[width=.99\textwidth,height=4.7cm,keepaspectratio]{figures/trajectory.pdf}\par
+\small Initial-pose alignment, no scale fit, common IMU origin.\\
+Compensated tilt reduces accumulated height error during the drive.
+\src{Compensated-tilt-01, January recording. Development result. XY uses equal axis scales.}
+\note{The left panel shows the trajectory relative to its initial reference position. The right panel exposes height error after initial-pose alignment rather than a global ATE fit. This candidate changes little horizontally, consistent with the lack of a direct yaw observation.}
+\end{frame}
+
+\begin{frame}{Limits of the tilt result}
+\begin{itemize}\item Horizontal endpoints and heading change little. No absolute yaw observation.
+\item One-second translation RPE is essentially unchanged.
+\item Ten-second RPE before/after: pilot 0.541/0.540 m, January 0.610/0.614 m, Dec 13* 0.426/0.431 m.
+\item Pilot radar-driven height error remains substantial.
+\item Shared radar data for translation and tilt create correlations. Conditional covariance does not establish statistical consistency.\end{itemize}
+\msg{Keep the candidate opt-in pending fresh-recording and recomputed-observation outage validation.}
+\note{Masked-radar tests must regenerate tilt decisions from the remaining observations. Keeping tilt observations derived from removed radar data would leak information into the stress test. No universal drift fix or improved local accuracy is claimed.}
+\end{frame}
+\begin{frame}{Validation and remaining evidence gaps}
+\begin{columns}[T]
+\column{.48\textwidth}\textbf{Established}
+\begin{itemize}\item Preserved raw inputs and source/configuration snapshots.
+\item Synthetic geometry, turns, Jacobians and causality checks.
+\item Saved-trajectory metric reproduction.
+\item Per-sequence reporting of negative outcomes.\end{itemize}
+\column{.48\textwidth}\textbf{Still needed}
+\begin{itemize}\item Fresh initialization and tilt validation.
+\item Longer drives and intermediate stops.
+\item Noise, bias and reference-phase characterization.
+\item Cross-platform transfer and matched runtime measurements.\end{itemize}
+\end{columns}
+\src{Diary reports 59 tests after tilt aiding. Communication rechecks saved metrics without new full estimator experiments.}
+\note{TLS reference consistency indicators do not provide an absolute uncertainty guarantee. Three short repeated routes cannot establish broad automotive or adverse-weather robustness. Historical ML claims remain outside the validated scope.}
+\end{frame}
+\begin{frame}{Next experiments and team decisions}
+\begin{enumerate}\item Freeze first-certified-window initialization and compensated tilt parameters.
+\item Validate on a fresh reserved SNAIL recording after input/reference coverage QA.
+\item Recompute tilt observations under radar masking. Compare ESKF with a simple inertial-coasting control.
+\item Diagnose remaining heading/bias instability before adding estimator states.\end{enumerate}
+\vspace{.25cm}
+\textbf{Conditional transfer:} NTU4DRadLM loop2, then loop3, after acquisition-budget and sensor-gap audit [2, 3].
+\msg{Proposed priority: fresh same-platform validation before cross-platform acquisition or tighter fusion.}
+\note{This work order does not imply authorization for large acquisitions. Longer SNAIL routes may have reference coverage only at endpoints. NTU changes the radar/IMU platform and requires an independent protocol.}
+\end{frame}
+\appendix
+\begin{frame}{Backup: covariance and observability}
+\begin{itemize}\item Conditional covariance propagates Doppler/bearing noise with fixed robust weights. Pilot-first-half floors and inflation remain frozen on transfer.
+\item Nominal-95\% ellipsoid coverage: 96.59\% January, 97.93\% rain/night. Errors remain biased/correlated and vertical uncertainty conservative.
+\item Standstill couples tilt and transverse accelerometer bias. Global position and yaw remain gauges.
+\item Planar excitation leaves a weak rotational calibration mode. No online calibration states have been promoted.\end{itemize}
+\src{Sensitivity-04; validation-20240113-transfer-03; heldout-20231213-transfer-01; gyro-calibration-03.}
+\note{Coverage values are descriptive, not confidence intervals under independent-frame sampling. Bearing standard-deviation export provenance, process noise and shared process/measurement correlations remain unresolved.}
+\end{frame}
+\begin{frame}{Backup: protocol and reference distinctions}
+\begin{itemize}\item TLS-map references are lidar/LIO-derived. Forward/backward disagreement measures consistency.
+\item Radar-only uses Doppler and planar ICP yaw, with fixed roll/pitch and additional scan geometry.
+\item Original pilot initialization: 0.998 m radar--gyro ATE. Revised matched initialization: 0.9467 m.
+\item Gyro-calibration study uses the lidar origin. Main comparisons and tilt study use the IMU origin.
+\item No baseline Git commits exist. Source snapshots and hashes retain provenance.\end{itemize}
+\note{These distinctions explain differences between older result directories and current comparisons. The historical HTML concerns different sensors/platforms and unavailable notebooks. Its scale/ML claims are not validated automotive results.}
+\end{frame}
+\begin{frame}{References and evidence provenance}
+\footnotesize
+[1] Huai et al. SNAIL Radar: A Large-Scale Diverse Benchmark for Evaluating 4D-Radar-Based SLAM. IJRR, 2025. DOI: 10.1177/02783649251329048.\\[.18cm]
+[2] Zhang et al. NTU4DRadLM. ITSC, 2023. DOI: 10.1109/ITSC57777.2023.10422606.\\[.18cm]
+[3] Amodeo et al. 4D Radar-Inertial Odometry based on Gaussian Modeling and Multi-Hypothesis Scan Matching. arXiv:2412.13639v5, 2026.\\[.18cm]
+[4] Sol\`a. Quaternion kinematics for the error-state Kalman filter. arXiv:1711.02508, 2017.\\[.18cm]
+Related direction: Girod et al. Robust baro-radar-inertial m-estimation, arXiv:2408.05764, 2024. Multicopter findings motivate future robust factors and optional barometry.\\[.25cm]
+\textbf{Project evidence:} slide source identifiers and SHA-256 hashes in \texttt{evidence\_manifest.json}. Editable equations, tables and speaker notes are in \texttt{main.tex}. Figure source reads saved outputs only.
+\end{frame}
+\end{document}

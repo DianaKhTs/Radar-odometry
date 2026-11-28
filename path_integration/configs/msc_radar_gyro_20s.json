@@ -1,0 +1,113 @@
+{
+  "version": "msc-radar-gyro-20s-v1",
+  "role": "Urban-selected 20-s bootstrap, frozen before Loop A0 scoring; five-second original remains regression control",
+  "base": {
+    "bootstrap_s": 20.0,
+    "bias_initialization": "zero gyro/accel bias with uncertain prior, not estimated from motion",
+    "initial_tilt_std_deg": 5.0,
+    "initial_yaw_std_deg": 5.0,
+    "gyro_bias_prior_std_rad_s": 0.01,
+    "accel_bias_prior_std_m_s2": 0.2,
+    "covariance": {
+      "doppler_std_m_s": 0.1,
+      "bearing_std_deg": 1.0,
+      "floor_std_native_m_s": [
+        0.05,
+        0.1,
+        0.05
+      ],
+      "status": "engineering assumptions, no reference fit or SNAIL floor reuse"
+    },
+    "cauchy_scale_m_s": 0.25,
+    "max_irls_iterations": 200,
+    "tilt": {
+      "window_s": 2.0,
+      "update_interval_s": 2.0,
+      "max_radar_gap_s": 0.2,
+      "max_imu_gap_s": 0.03,
+      "gravity_tolerance_m_s2": 0.4,
+      "force_floor_m_s2": 0.1,
+      "max_tilt_std_deg": 1.5,
+      "tilt_gain": 0.2,
+      "max_correction_deg": 0.5
+    },
+    "kalibr_noise": [
+      0.00898871744211,
+      0.00217909117443,
+      3.56421180759e-05,
+      9.50801594079e-05
+    ],
+    "kalibr_status": "values from supplied calibration report; not independently verified",
+    "max_radar_age_s": 0.6,
+    "evaluation": {
+      "reference": "unmodified RTK antenna positions; unknown antenna-IMU lever arm, no status/covariance",
+      "alignment": "yaw+translation no scale primary; SE3 no scale secondary; first2s yaw gauge for endpoint/increments/course",
+      "full_attitude_rpe": "unavailable",
+      "course_proxy_min_speed_m_s": 3.0,
+      "initial_alignment_s": 2.0,
+      "reference_guard_s": 0.5,
+      "course_window_s": 1.0,
+      "reference_origin": "RTK antenna; unknown fixed offset from IMU; no estimated correction"
+    }
+  },
+  "uncertainty": {
+    "gyro_bias_std_rad_s": 0.01,
+    "accel_bias_std_m_s2": 0.2,
+    "accel_density": 0.00898871744211,
+    "gyro_density": 0.00217909117443,
+    "bias_fd_step_rad_s": 1e-05
+  },
+  "methods": [
+    "baseline"
+  ],
+  "outages": {
+    "durations_s": [
+      0.5,
+      2.0,
+      5.0
+    ],
+    "moving_quantiles": [
+      0.3333333333333333,
+      0.6666666666666666
+    ],
+    "speed_threshold_m_s": 1.0,
+    "recovery_s": 5.0
+  },
+  "stress_max_age_s": 6.0,
+  "coast_after_s": 0.6,
+  "coast_max_age_s": 2.6,
+  "selection": {
+    "priority": [
+      "uncertainty_gain",
+      "uncertainty_gate",
+      "baseline"
+    ],
+    "yaw_ate_ratio_limit": 1.05,
+    "increment_1s_ratio_limit": 1.0,
+    "height_rms_ratio_limit": 1.05,
+    "height_peak_ratio_limit": 1.05,
+    "height_peak_allowance_m": 0.5,
+    "endpoint_ratio_limit": 1.1,
+    "endpoint_allowance_m": 0.5,
+    "max_step_m": 0.15,
+    "coasting_policy": "Enable only if each 2-s location outage displacement <= held*1.05+0.1m and recovery <= held*1.10+0.1m; no 5-s operational support claim",
+    "coasting_outage_ratio_limit": 1.05,
+    "coasting_recovery_ratio_limit": 1.1,
+    "coasting_allowance_m": 0.1
+  },
+  "frozen_validation_policy": {
+    "status": "Urban A0 consumed development; no independent validation claimed",
+    "dataset": "another MSC automotive recording; provisional Loop A0 after size/metadata audit",
+    "retuning": "none after freeze; changed candidate requires a new identifier",
+    "inputs": "radar and raw IMU only; RTK/GPS/AHRS/wheels excluded from inference",
+    "metrics": "yaw and SE3 ATE, initial-gauge 1/10-s increments, height RMS/peak/endpoint, course proxy, availability/recovery, jumps/runtime",
+    "failures": "fail-stop at age limit; stress continuation cannot count as operational recovery"
+  },
+  "candidate_default_method": "baseline",
+  "candidate_operational_max_age_s": 0.6,
+  "freeze": {
+    "initialization_freeze_sha256": "e474eb718a786a476320ec0e6ad971039a516eb2c3975b6be15c8344ee0151e4",
+    "original_protocol_sha256": "5a6b0a07e4b2b8948d9cfb7362cd4e0a353b2f76ca7c4032d5ec617c1c19764c",
+    "validation_status": "pending Loop A0, no test-reference selection"
+  }
+}

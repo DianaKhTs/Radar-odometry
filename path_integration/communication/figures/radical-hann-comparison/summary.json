@@ -1,0 +1,66 @@
+{
+  "moving": {
+    "bartlett": {
+      "ransac": {
+        "path_length_m": 48.01992715551183,
+        "endpoint_m": 47.13542475740452
+      },
+      "endpoint": {
+        "path_length_m": 47.87281406991899,
+        "endpoint_m": 47.09729517127297
+      },
+      "duration_s": 9.86675509,
+      "ransac_filled_samples": 2,
+      "endpoint_interpolated_samples": 0,
+      "ransac_max_speed_m_s": 8.153795650276818,
+      "endpoint_max_speed_m_s": 7.92341724792485
+    },
+    "capon": {
+      "ransac": {
+        "path_length_m": 47.83516151357983,
+        "endpoint_m": 46.93444590644281
+      },
+      "endpoint": {
+        "path_length_m": 47.730238830224614,
+        "endpoint_m": 46.95287392271627
+      },
+      "duration_s": 9.86675509,
+      "ransac_filled_samples": 2,
+      "endpoint_interpolated_samples": 0,
+      "ransac_max_speed_m_s": 8.151775526059545,
+      "endpoint_max_speed_m_s": 7.906807450232159
+    }
+  },
+  "stopped": {
+    "bartlett": {
+      "ransac": {
+        "path_length_m": 0.6629678925556506,
+        "endpoint_m": 0.5394620558574327
+      },
+      "endpoint": {
+        "path_length_m": 1.9860087820007664,
+        "endpoint_m": 1.9829875302959776
+      },
+      "duration_s": 9.867433764000001,
+      "ransac_filled_samples": 2,
+      "endpoint_interpolated_samples": 1,
+      "ransac_max_speed_m_s": 16.300628882066864,
+      "endpoint_max_speed_m_s": 0.5820937677477418
+    },
+    "capon": {
+      "ransac": {
+        "path_length_m": 0.13271036719206425,
+        "endpoint_m": 0.017500380399987532
+      },
+      "endpoint": {
+        "path_length_m": 1.0727345738661889,
+        "endpoint_m": 1.0684268031739406
+      },
+      "duration_s": 9.867433764000001,
+      "ransac_filled_samples": 0,
+      "endpoint_interpolated_samples": 0,
+      "ransac_max_speed_m_s": 0.5127194301387716,
+      "endpoint_max_speed_m_s": 0.28349787263674986
+    }
+  }
+}

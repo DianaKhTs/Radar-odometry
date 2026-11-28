@@ -1,0 +1,105 @@
+{
+  "version": "msc-radar-gyro-initialization-freeze-v1",
+  "frozen_utc": "2026-11-16T22:44:47.733888+00:00",
+  "base_sha256": "5a6b0a07e4b2b8948d9cfb7362cd4e0a353b2f76ca7c4032d5ec617c1c19764c",
+  "study_sha256": "948fd7bfa5c4ca9be4b4357e99ca2a495bf4125c3179dd5aae1f790602e287b4",
+  "selection_report_sha256": "f8b88bf74d9a234ba3a994af98895ce764c53fd83ace0ee004a8669fc97ba1e8",
+  "selected": "full_prefix_20s_1s",
+  "validation_cases": [
+    [
+      5,
+      "control",
+      1
+    ],
+    [
+      20,
+      "full_prefix",
+      1
+    ]
+  ],
+  "new_recording": "LOOP_A0",
+  "new_reference_scored": false,
+  "validation_common_start_s": 40,
+  "startup_limit_s": 20,
+  "selection": {
+    "selected": "full_prefix_20s_1s",
+    "admissible": [
+      20
+    ],
+    "checks": {
+      "nuisance_5s_1s": {
+        "fit_valid": false,
+        "delay": true
+      },
+      "nuisance_5s_2s": {
+        "fit_valid": false,
+        "delay": true
+      },
+      "nuisance_10s_1s": {
+        "fit_valid": false,
+        "delay": true
+      },
+      "nuisance_10s_2s": {
+        "fit_valid": false,
+        "delay": true
+      },
+      "nuisance_20s_1s": {
+        "fit_valid": false,
+        "delay": true
+      },
+      "nuisance_20s_2s": {
+        "fit_valid": false,
+        "delay": true
+      },
+      "nuisance_40s_1s": {
+        "fit_valid": true,
+        "delay": false,
+        "height_rmse_m": true,
+        "ate_yaw_translation_rmse_m": true,
+        "local": true,
+        "endpoint": true
+      },
+      "nuisance_40s_2s": {
+        "fit_valid": true,
+        "delay": false,
+        "height_rmse_m": true,
+        "ate_yaw_translation_rmse_m": true,
+        "local": true,
+        "endpoint": true
+      },
+      "full_prefix_5s_1s": {
+        "valid": true,
+        "delay": true,
+        "height": false,
+        "local": false,
+        "ate": true,
+        "endpoint": true
+      },
+      "full_prefix_10s_1s": {
+        "valid": true,
+        "delay": true,
+        "height": false,
+        "local": false,
+        "ate": true,
+        "endpoint": true
+      },
+      "full_prefix_20s_1s": {
+        "valid": true,
+        "delay": true,
+        "height": true,
+        "local": true,
+        "ate": true,
+        "endpoint": true
+      },
+      "full_prefix_40s_1s": {
+        "valid": true,
+        "delay": false,
+        "height": true,
+        "local": true,
+        "ate": true,
+        "endpoint": true
+      }
+    }
+  },
+  "policy": "No Loop reference retuning; report original and candidate even if initialization rejects or performance worsens. Native starts descriptive, common >=40s scores primary. Own supplied calibration; all engineering noise/guards frozen. No offsets/gyro bias/aiding updates."
+}

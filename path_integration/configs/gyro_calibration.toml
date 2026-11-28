@@ -1,0 +1,21 @@
+# Fixed before calibration/trajectory results; no fitting on transfer recordings.
+fit_recording = 0
+fit_fraction = 0.5
+interval_s = 1.0
+interval_stride_s = 1.0
+lag_min_s = -0.15
+lag_max_s = 0.15
+lag_step_s = 0.005
+max_imu_gap_s = 0.03
+max_reference_gap_s = 0.2
+min_rotation_deg = 1.0
+rotation_information_ratio = 0.01
+max_rotation_correction_deg = 5.0
+robust_scale_deg = 0.1
+tilt_stability_window_s = 10.0
+quiet_window_s = 2.0
+quiet_stride_s = 1.0
+quiet_max_acceleration_m_s2 = 0.15
+quiet_max_angular_rate_rad_s = 0.02
+quiet_accel_block_std_m_s2 = 0.1
+quiet_accel_magnitude_tolerance_m_s2 = 0.15

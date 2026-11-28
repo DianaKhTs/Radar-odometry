@@ -1,0 +1,668 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{tgheros,lmodern,amsmath,bm,booktabs,graphicx,tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\definecolor{ink}{HTML}{152C3C}
+\definecolor{teal}{HTML}{087F79}
+\definecolor{blue}{HTML}{426BAF}
+\definecolor{rust}{HTML}{BA541E}
+\definecolor{muted}{HTML}{526978}
+\definecolor{mist}{HTML}{E8F4F2}
+\definecolor{slate}{HTML}{EAF0F5}
+\definecolor{warm}{HTML}{F8EBE2}
+\definecolor{cover}{HTML}{112A38}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=teal}
+\setbeamercolor{footline}{fg=muted,bg=white}
+\setbeamersize{text margin left=.77cm,text margin right=.77cm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{teal}\raise.15ex\hbox{\small\(\bullet\)}}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamertemplate{frametitle}{\vskip.26cm\insertframetitle\par\vskip.10cm
+  {\color{teal}\rule{.87cm}{1.2pt}}\vskip.13cm}
+\setbeamertemplate{footline}{\begin{beamercolorbox}[wd=\paperwidth,ht=2.5ex,dp=1.2ex,leftskip=.77cm,rightskip=.77cm]{footline}
+  \scriptsize Radar--inertial odometry\hfill\insertframenumber
+\end{beamercolorbox}}
+\hypersetup{pdftitle={Radar-inertial odometry on three MSC-RAD4R drives},
+  pdfauthor={Radar-inertial odometry research project},colorlinks=false}
+\pdfstringdefDisableCommands{\def\translate#1{#1}}
+\setbeameroption{hide notes}
+\ifdefined\presenternotes
+  \usepackage{pgfpages}
+  \hypersetup{hypertexnames=false}
+  \setbeameroption{show notes on second screen=right}
+\fi
+\graphicspath{{./}{../msc-dataset/assets/}{../../reports/msc-rolling-window-article/}}
+\input{results_tables.tex}
+\newcommand{\vv}[1]{\bm{#1}}
+\newcommand{\head}[1]{\par\noindent\textbf{#1}\par\vspace{.07cm}}
+\newcommand{\src}[1]{\par\vspace{.16cm}{\scriptsize\color{muted}#1}\par}
+\newcommand{\take}[1]{\par\vspace{.18cm}\noindent{\color{teal}\rule{2pt}{.94em}}\hspace{.16cm}#1\par}
+\newcommand{\img}[2]{\makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=#2,keepaspectratio]{#1}}\par}
+\newcommand{\tabstyle}{\small\setlength{\tabcolsep}{9pt}\renewcommand{\arraystretch}{1.4}}
+\tikzset{
+  arrow/.style={-{Latex[length=2.5mm]},line width=.85pt,draw=muted},
+  stage/.style={draw=ink!45,fill=slate,rounded corners=2pt,inner sep=6pt,align=center,
+                text width=2.7cm,minimum height=1.04cm,font=\small},
+  tag/.style={align=center,font=\scriptsize,text=muted}
+}
+
+\begin{document}
+
+{\setbeamercolor{background canvas}{bg=cover}
+\begin{frame}[plain]
+\begin{columns}[c,onlytextwidth]
+\column{.51\textwidth}
+{\color{teal!48!white}\small\bfseries MSC-RAD4R \quad / \quad Research review\par}
+\vspace{.45cm}
+{\color{white}\fontsize{26}{30}\selectfont\bfseries Radar--inertial\\odometry on\\three road drives\par}
+\vspace{.38cm}
+{\color{white!82!cover}From Doppler point clouds to a\\bounded-memory trajectory\par}
+\vspace{.55cm}
+{\color{white!65!cover}\small 26 November 2026\par}
+\column{.44\textwidth}
+\includegraphics[width=\linewidth]{fig2_IONIQ.png}\\[-2pt]
+{\color{white!68!cover}\scriptsize Acquisition vehicle, KAIST MSC Lab}
+\end{columns}
+\note{Frame the work as automotive dead reckoning. We will follow the same three recordings from raw coverage to final matched competitor scores and show where each design choice matters.}
+\end{frame}}
+
+\begin{frame}{Odometry estimates how the car moved between measurements}
+\begin{columns}[c,onlytextwidth]
+\column{.46\textwidth}
+\head{Estimate locally}
+Recover a metric path from successive velocity and orientation estimates. The origin and initial heading are free until a gauge is chosen.
+\vspace{.34cm}
+\head{Measure two kinds of motion}
+Radar Doppler constrains translation within each scan. Gyroscope samples give relative rotation.
+\column{.50\textwidth}
+\centering
+\begin{tikzpicture}[x=.71cm,y=.75cm]
+\draw[arrow] (.25,.45) -- (7.9,.45) node[below,pos=.96] {\scriptsize local \(x\)};
+\draw[arrow] (.25,.45) -- (.25,5.55) node[left,pos=.97] {\scriptsize local \(y\)};
+\draw[teal,line width=2pt] (.7,1.05) .. controls (3.7,1.35) and (3.1,4.31) .. (7.35,4.65);
+\foreach \x/\y/\h in {.7/1.05/9,2.44/1.79/42,3.72/3.57/38,5.47/4.34/15,7.35/4.65/4}{
+  \fill[ink] (\x,\y) circle(1.8pt);
+  \draw[arrow,ink] (\x,\y) -- ++(\h:.55);
+}
+\draw[arrow,rust,line width=1.1pt] (3.74,3.57) -- ++(103:1.23) node[above] {\scriptsize ray};
+\node[tag,anchor=south west,text=ink] at (1.18,1.04) {start};
+\node[tag,anchor=south east,text=ink] at (7.58,4.9) {heading};
+\end{tikzpicture}
+\end{columns}
+\take{Small velocity and heading errors accumulate when we integrate over a drive.}
+\note{Each arrow is a local heading at a sample, and the red line illustrates a radar direction to a scatterer. Absolute position and yaw are supplied only for evaluation.}
+\end{frame}
+
+\begin{frame}{MSC-RAD4R records a front radar and roof-mounted sensors}
+\begin{columns}[c,onlytextwidth]
+\column{.50\textwidth}
+\centering
+\includegraphics[height=4.97cm,width=\linewidth,keepaspectratio]{fig1_CAD.png}
+\column{.46\textwidth}
+\head{Collection}
+A Hyundai Ioniq recorded 51.6 km across several sites in South Korea.
+\vspace{.22cm}
+\head{Signals used here}
+Oculii Eagle radar at 15 Hz, Xsens raw IMU at 200 Hz and RTK reference at 10 Hz.
+\vspace{.22cm}
+\head{Other recorded sensors}
+Stereo cameras, lidar, GPS and wheel sensing.
+\end{columns}
+\src{\href{https://mscrad4r.github.io/platform/}{Official sensor layout, KAIST MSC Lab} \enspace
+\href{https://doi.org/10.1109/LRA.2023.3307005}{Choi et al., IEEE RA-L, 2023}.}
+\note{The dataset covers multiple sensor streams. Locally we use the exported radar PCD, navigation and calibration text. Poses are not inferred from the camera or lidar. Native exported radar x is lateral and z is nominally forward. The nominal radar beam is 113 degrees horizontally and 45 vertically.}
+\end{frame}
+
+\begin{frame}{Three drives stress different parts of the estimator}
+\img{routes.pdf}{4.32cm}
+{\small
+\begin{columns}[T,onlytextwidth]
+\column{.315\textwidth}
+\head{Urban A0}
+All initial fits converge. No qualifying stop.
+\column{.315\textwidth}
+\head{Loop A0}
+Calibration stop. Fit gaps and competing Doppler modes.
+\column{.315\textwidth}
+\head{Loop B0}
+Strict startup fails. Model starts at 33.68 s.
+\end{columns}
+}
+\src{RTK maps use the full exports and equal aspect within each panel. Map scales differ.}
+\note{Urban A0 is the primary development drive. Loop A0 exposed model failures and supplied the calibration stop. B0 is a separate road run with conditional startup. All three have subsequently been used in model development and comparisons.}
+\end{frame}
+
+\begin{frame}{Missing velocities usually came from failed fits}
+\img{admission.pdf}{4.08cm}
+\centering
+{\scriptsize\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lrrrrr}
+\toprule
+Drive & Scans & Max raw gap [ms] & First-fit failures & Rejected after cascade & Model start [s]\\
+\midrule
+\AuditRows
+\bottomrule
+\end{tabular}\par}
+\raggedright
+\src{No raw radar timestamp gap exceeded three median radar periods. Counts include startup.}
+\note{The raw files and the radar-derived velocity knots describe different availability. Vertical marks indicate a real scan at a recorded timestamp whose first fit did not converge. A rejected knot can be bridged only within the availability constraint. Model start is the first reconstructed trajectory timestamp relative to the first radar timestamp. It precedes release by the rolling look-ahead. The shared competitor evaluation uses a separate common clock.}
+\end{frame}
+
+\begin{frame}{Where each component enters the pipeline}
+\vspace{.18cm}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[stage] (a) at (1.68,0) {\textbf{Radar scan}\\Cauchy + recovery};
+  \node[stage,fill=mist] (b) at (5.25,0) {\textbf{Choose a mode}\\Temporal seed + tiles};
+  \node[stage] (c) at (8.82,0) {\textbf{World velocity}\\Attitude + lever arm};
+  \node[stage,fill=mist] (d) at (12.4,0) {\textbf{Integrate}\\Smooth selected velocities};
+  \draw[arrow] (a) -- (b);
+  \draw[arrow] (b) -- (c);
+  \draw[arrow] (c) -- (d);
+  \node[stage,text width=3.45cm] (i) at (8.82,-2.17) {\textbf{Raw gyro + startup tilt}\\Bias correction and \(\mathrm{SO}(3)\)};
+  \draw[arrow] (i.north) -- (c.south);
+  \node[tag] (prior) at (5.25,1.32) {Huber smoother on provisional world velocities};
+  \draw[arrow,teal] (prior.south) -- (b.north);
+  \node[tag] (memory) at (12.4,1.32) {Batch or rolling memory};
+  \draw[arrow,teal] (memory.south) -- (d.north);
+\end{tikzpicture}
+\vspace{.30cm}
+\raggedright
+\take{The first pass supplies both the fallback velocity and the inputs for the temporal prior.}
+\note{The robust prior uses a provisional world projection and maps the seed back into radar coordinates. Final world projection uses bias-corrected gyro integration and angular rate for the lever arm. The rolling replay uses windows in both temporal stages. Raw accelerometer is used at startup in the validated control.}
+\end{frame}
+
+\begin{frame}{The scan baseline fits Doppler with Cauchy}
+\begin{columns}[c,onlytextwidth]
+\column{.51\textwidth}
+For a static return with unit ray \(\vv u_j\),
+\[
+r_j(\vv v_R)=d_j+\vv u_j^\top\vv v_R .
+\]
+Start from ordinary least squares. Iterate weighted least squares with
+\[
+w_j=\frac{1}{1+(r_j/c)^2},\qquad c=0.25\ \mathrm{m/s}.
+\]
+\column{.44\textwidth}
+\centering
+\begin{tikzpicture}[x=.83cm,y=.85cm]
+\coordinate (O) at (.1,.55); \coordinate (P) at (5.1,3.15);
+\coordinate (V) at (4.75,.55); \coordinate (H) at ($(O)!(V)!(P)$);
+\draw[arrow,dashed] (O) -- (P) node[below right,pos=.81] {\(\vv u_j\)};
+\draw[arrow,teal,line width=1.4pt] (O) -- (V) node[below,pos=.79] {\(\vv v_R\)};
+\draw[arrow,rust,line width=1.25pt] (O) -- (H) node[above left,pos=.53] {\(\vv u_j^\top\vv v_R\)};
+\draw[dotted,muted] (H) -- (V);
+\fill[ink] (P) circle (2.3pt) (O) circle (2.3pt);
+\node[below] at (O) {\small Radar};
+\node[anchor=south east] at ($(P)+(.18,.18)$) {\small Static reflector};
+\end{tikzpicture}
+\end{columns}
+\vspace{.25cm}
+\take{Cauchy reduces the influence of large Doppler residuals. Huber enters later, when smoothing a velocity prior over time.}
+\note{Cauchy minimizes the sum of \(\log(1+(r/c)^2)\), up to a constant factor. The robust loss can have several local minima under mixed coherent motions. A numerical fit is a radar-origin 3D velocity hypothesis. It requires directional diversity and is not a measurement of yaw rate.}
+\end{frame}
+
+\begin{frame}{Gyro integration puts radar velocity in the trajectory frame}
+\begin{columns}[c,onlytextwidth]
+\column{.55\textwidth}
+\head{Rotate with the bias-corrected gyro}
+\[
+R_{WI,k+1}=R_{WI,k}
+  \exp\!\big([\vv\omega_I-\vv b_g]_\times\Delta t\big).
+\]
+\head{Move the velocity to the IMU origin}
+\[
+\vv v_W=R_{WI}\!\left(R_{IR}\vv v_R
+ -(\vv\omega_I-\vv b_g)\times\vv\ell_{IR}\right).
+\]
+\column{.40\textwidth}
+\centering
+\begin{tikzpicture}
+\node[stage,text width=3.6cm] (r) at (0,2.0) {Radar origin\\Doppler velocity};
+\node[stage,text width=3.6cm] (i) at (0,0) {IMU origin\\Remove rotation-induced velocity};
+\node[stage,fill=mist,text width=3.6cm] (w) at (0,-2.0) {Local world axes\\Integrate velocity};
+\draw[arrow] (r) -- node[right,font=\scriptsize] {\(\ell_{IR}\)} (i);
+\draw[arrow] (i) -- node[right,font=\scriptsize] {\(R_{WI}\)} (w);
+\end{tikzpicture}
+\end{columns}
+\src{The diagram simplifies the numerical gyro integration. RTK position belongs to the GNSS antenna.}
+\note{The lever vector points from IMU to radar in IMU axes. We subtract the rotational velocity at the radar before rotating to the local world frame. Use the supplied rigid extrinsics. The GNSS-antenna-to-IMU offset is not calibrated for the score.}
+\end{frame}
+
+\begin{frame}{Recovery handles a scan whose first fit does not converge}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[stage] (a) at (1.6,0) {Cauchy from OLS\\200-step cap};
+\node[stage] (b) at (5.25,0) {Extend Cauchy\\up to 1,000 total};
+\node[stage] (c) at (8.9,0) {Solve LAD\\then seed Cauchy};
+\node[stage,fill=warm] (d) at (12.55,0) {Try guarded LAD\\or reject the knot};
+\draw[arrow] (a) -- (b); \draw[arrow] (b) -- (c); \draw[arrow] (c) -- (d);
+\node[tag] at (6.9,-1.02) {Advance on failure or rejection. Accept the first eligible result.};
+\end{tikzpicture}
+\end{center}
+\vspace{.22cm}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\head{Guard the recovery}
+Check residual support, rank and conditioning. LAD minimizes the sum of absolute residuals.
+\column{.47\textwidth}
+\head{Preserve available motion}
+On Loop A0, recovery reduced the largest accepted-knot gap from \textbf{1.33 s} to \textbf{0.53 s}, within the 0.8 s bracket guard.
+\end{columns}
+\src{The faster opt-in LAD backend preserved all 105 tested decisions. Its recovery tail still exceeded 250 ms.}
+\note{The initial branch keeps converged fits, which leaves a distinct wrong-mode problem. The LAD linear program is capped at five seconds and has its own support test. In the lazy matched Loop A0 run, guarded continuation recovered 38 and the LAD-start Cauchy recovered 17, leaving 24 rejections. In B0 all LAD calls preceded the delayed start.}
+\end{frame}
+
+\begin{frame}{Reseeding addresses a fit that converges to the wrong mode}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\head{Generate a second hypothesis}
+\begin{enumerate}
+\item Flag weak radar support, poor geometry or recovery.
+\item Build a Huber-smoothed temporal prior in world axes.
+\item Map the prior back to radar axes and rerun Cauchy on the same cloud.
+\end{enumerate}
+\column{.48\textwidth}
+\head{Compare spatial support}
+For each eligible \(10^\circ\times10\) m azimuth--range tile, compute the fraction of returns with \(|r_j|\le0.5\) m/s.
+\[
+S(\vv v)=\frac{1}{|\mathcal B|}
+\sum_{b\in\mathcal B}\frac{\#\{\text{support in }b\}}{\#\{\text{returns in }b\}} .
+\]
+Require convergence, geometry and speed checks, a distinct solution, and higher \(S\).
+\end{columns}
+\vfill
+\take{With the Loop A0 stop bias held fixed, spatial selection moved endpoint error from 48.80 to 7.67 m in a matched ablation.}
+\note{Tiles need at least ten returns. The alternate needs at least ten percent global support, full rank, condition at most 100, speed at most 40 m/s, and at least 0.5 m/s separation. The original remains available as a fallback. In an earlier multistart study, none of the selected alternatives required RANSAC or far-point initialization.}
+\end{frame}
+
+\begin{frame}{One scan shows why a different seed matters}
+\img{scan_modes.pdf}{4.27cm}
+\take{Loop A0 scan 4054. The reseeded forward component is 17.69 m/s. The RTK horizontal speed over a centered second is about 17.75 m/s.}
+\src{Color shows Doppler support. Shading marks the nominal horizontal beam. Wide-angle return origins are unresolved. Scoring includes ranges above the 100 m display limit.}
+\note{The -0.53 m/s annotation is the original fit's native longitudinal velocity, while its lateral component is 4.17 m/s. Exported angles outside the nominal beam include 963 points with absolute azimuth greater than 90 degrees. The wide-angle arc has unresolved physical provenance. The supplied Loop transform almost reverses the radar's forward axis relative to camera depth, so the camera image is scene context only. With both velocities frozen, a nominal horizontal-angle and 400 m range rescore still favors reseeding, 0.598 versus 0.060. This is a one-scan sensitivity check.}
+\end{frame}
+
+\begin{frame}{A confirmed stop gives a direct gyro-offset estimate}
+\begin{columns}[c,onlytextwidth]
+\column{.42\textwidth}
+\head{Loop A0 stop}
+Estimate \(\vv b_g=\operatorname{mean}(\vv\omega_I)\) when the car is stationary. Activate the estimate after confirmation.
+\vspace{.23cm}
+\head{Urban A0 and Loop B0}
+Use the stored Loop A0 offset. For Urban this is retrospective. Transfer assumes bias stability in the same axes.
+\column{.54\textwidth}
+\centering
+{\tabstyle\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lrr}
+\toprule
+Drive & XY endpoint [m] & XY RMS [m]\\
+\midrule
+\BiasRows
+\bottomrule
+\end{tabular}\par}
+\src{Zero offset \(\to\) full three-axis offset. Matched batch replay, with no stop tilt reset in the Loop A0 pair.}
+\end{columns}
+\vspace{.36cm}
+\take{A radar--gyro-only stop test reproduced all 323 archived window decisions in these three drives.}
+\note{The Loop A0 bias estimate uses 2,000 samples from a ten-second stationary interval. Gravity alone does not observe yaw bias. Here the zero angular-rate assumption during the stop allows a full three-axis mean. The three pairs use the component audit's fixed Huber final smoother and fixed native mode choices to isolate the gyro change; absolute numbers differ from the final quadratic model.}
+\end{frame}
+
+\begin{frame}{The two smoothers solve different problems}
+\begin{columns}[T,onlytextwidth]
+\column{.45\textwidth}
+\head{Huber builds the seed}
+Downweight unreliable radar velocities in a provisional world-frame path. Increase local regularization where radar confidence is weak. Use the result as an initializer.
+\vspace{.28cm}
+Loop A0 endpoint rose from \textbf{5.54 to 67.88 m} when seed smoothing became quadratic. Mode replacements fell from 221 to 130.
+\column{.49\textwidth}
+\head{Quadratic gives the final velocity}
+Fit selected observations \(\vv y_i\) with time and confidence weights \(q_i\). Penalize velocity changes using \(\tau=0.3\,\mathrm{s}\).
+\[
+\begin{aligned}
+\min_{\vv v}\quad&
+ \tfrac12\sum_i q_i\|\vv v_i-\vv y_i\|^2\\
+ &+\tfrac{\tau^2}{2}\sum_i
+ \frac{\|\vv v_{i+1}-\vv v_i\|^2}{t_{i+1}-t_i}.
+\end{aligned}
+\]
+\end{columns}
+\vfill
+\src{Seed ablation uses matched rolling replay inputs. The final smoother stays quadratic in both cases.}
+\note{The prior is robust to bad velocities and supplies an alternative starting basin. Its Huber loss is componentwise. The final quadratic solution is followed by exact piecewise-linear velocity integration. The expression omits a common scalar noise normalization.}
+\end{frame}
+
+\begin{frame}{Full-memory smoothing helps some drives and hurts another}
+\vspace{.24cm}
+\centering
+{\tabstyle
+\begin{tabular}{lrr}
+\toprule
+Drive & XY endpoint [m] & XY path RMS [m]\\
+\midrule
+\SmoothRows
+\bottomrule
+\end{tabular}\par}
+\vspace{.20cm}
+{\small Direct integration \(\to\) fixed \(0.3\) s quadratic smoothing\\
+using the same selected Doppler modes and gyro inputs.}
+\vspace{.28cm}
+\raggedright
+\take{Loop B0 improves modestly. Loop A0 is a counterexample to a universal smoothing gain.}
+\src{In an earlier Loop A0 ablation, weaker smoothing preserved an acceleration and cut the 258--268 s displacement error from 24.57 to 4.80 m.}
+\note{This is the matched component audit with the lean attitude policy: for Loop A0 both sides keep the gyro correction and omit the stop tilt reset. Urban's endpoint change is below the 0.01 m display precision. Earlier work found strong interval-specific gains when reducing overly aggressive smoothing; that is a different comparison.}
+\end{frame}
+
+\begin{frame}{Rolling blocks keep a short tail and summarize the rest}
+\vspace{.17cm}
+\centering
+\begin{tikzpicture}[x=1cm,y=.88cm]
+\draw[arrow] (.35,0) -- (13.4,0) node[right,font=\scriptsize] {time};
+\draw[fill=mist,draw=teal] (.8,1.1) rectangle (11.8,1.86);
+\draw[fill=slate,draw=blue] (8.55,-1.7) rectangle (12.8,-.94);
+\draw[muted,dashed] (8.8,-1.97) -- (8.8,2.02);
+\draw[muted,dashed] (11.8,-1.97) -- (11.8,2.02);
+\draw[muted,dashed] (12.8,-1.97) -- (12.8,.10);
+\node[font=\small] at (4.8,1.48) {8 s of radar history};
+\node[font=\small] at (10.3,1.48) {3 s look-ahead};
+\node[font=\small] at (10.29,-1.31) {Final quadratic solve};
+\node[tag] at (12.31,-1.31) {1 s};
+\node[tag,anchor=east] (memory) at (7.97,-1.29) {Older terms summarized\\by a scalar and a 3-vector};
+\draw[arrow] (memory.east) -- (8.55,-1.29);
+\node[tag] at (8.8,.37) {knot time};
+\node[tag] at (11.8,.37) {reseed ready};
+\node[tag,anchor=north] at (12.8,-.12) {commit};
+\end{tikzpicture}
+\vspace{.2cm}
+\raggedright
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\head{Robust stage}
+Use nearby radar history and look-ahead to refit weak scans.
+\column{.47\textwidth}
+\head{Final stage}
+Keep 0.25 s of explicit past. Condense older quadratic terms and emit each knot once.
+\end{columns}
+\src{Timing schematic. Updates run at 4 Hz and archive released poses outside the estimator state.}
+\note{The picture shows additive look-ahead of three then one seconds. The scheduler contributes at most 0.25 s beyond the four seconds. Quadratic marginalization preserves the contribution of the discarded past for the same observations and boundary; the result can differ from full batch because future context and mode selection differ. Position updates use consecutive committed velocities in a trapezoid.}
+\end{frame}
+
+\begin{frame}{Rolling passes the batch error screen on all three drives}
+\begin{columns}[c,onlytextwidth]
+\column{.56\textwidth}
+\centering
+{\tabstyle\setlength{\tabcolsep}{6.6pt}
+\begin{tabular}{lrr}
+\toprule
+Drive & Batch [m] & Rolling [m]\\
+\midrule
+\RollingRows
+\bottomrule
+\end{tabular}\par}
+\src{XY endpoint / XY RMS. Same native score intervals and startup gravity.}
+\column{.40\textwidth}
+{\fontsize{26}{30}\selectfont\color{teal}\bfseries 170 radar records\par}
+{\small Peak reseed buffer, spanning 11.46 s.}
+\vspace{.4cm}
+{\fontsize{26}{30}\selectfont\color{teal}\bfseries 4.25 s\par}
+{\small Maximum scheduled release delay.}
+\end{columns}
+\vfill
+\src{The rolling update peaked at 0.141 s after per-scan fitting. A 9.60 s peak-buffer option also passed, with 5.25 s scheduled delay.}
+\note{The per-drive guard allows at most five percent relative degradation in each endpoint and RMS. Pre-flush prefixes passed, and truncated replay reproduced committed samples exactly. The selected policy is the shortest-delay shared pass among tested settings. Timing begins from completed scan cascade outputs and causal gyro states, so it excludes sensor transport and upstream fitting, including rare expensive LAD calls.}
+\end{frame}
+
+\begin{frame}{Gravity sets the initial roll and pitch}
+\begin{columns}[c,onlytextwidth]
+\column{.54\textwidth}
+\head{Moving startup uses five seconds of raw specific force}
+Transport each accelerometer sample to the same IMU frame with gyro increments. Subtract the radar-derived velocity change divided by elapsed time.
+\[
+\widehat{\vv g}_{\rm up}
+=\overline{D_{\rm end,s}\vv f_s}
+ -\frac{\vv v_{\rm end}-D_{\rm end,start}\vv v_{\rm start}}{T}.
+\]
+\column{.41\textwidth}
+\head{What it sets}
+Initial roll and pitch relative to physical up. Yaw remains a free gauge.
+\vspace{.27cm}
+\head{What runs afterward}
+Radar drives translation. Gyro drives attitude. The retained model uses neither acceleration integration nor ongoing tilt feedback.
+\end{columns}
+\take{With a known level start, nominal radar up can replace the gravity measurement.}
+\note{D maps a vector from earlier IMU axes into the final window axes. Velocities in the formula are lever-arm corrected. The estimate is approximate if accelerometer bias, radar quality, or the short-window rotation is poor. The delayed B0 startup arose from the Doppler admission gate. The accelerometer-free ablation held that start fixed.}
+\end{frame}
+
+\begin{frame}{Removing startup gravity changes how the local path projects}
+\vspace{.22cm}
+\centering
+{\tabstyle
+\begin{tabular}{lrrr}
+\toprule
+Drive & XY endpoint [m] & XY RMS [m] & Height RMS [m]\\
+\midrule
+\GravityRows
+\bottomrule
+\end{tabular}\par}
+\vspace{.23cm}
+{\small Accelerometer gravity \(\to\) nominal radar up, at identical starts.}
+\vspace{.38cm}
+\raggedright
+\take{Nominal leveling improves some horizontal scores. It misses the 5\% guard on Urban and Loop A0 and increases height error on both loops.}
+\src{Paired paths agree to within 24 \(\mu\)m after undoing their relative initial rotation. That diagnostic is evaluation only.}
+\note{Subtracting the initial-frame rotation makes the change nearly disappear, so horizontal and vertical metric differences mainly reflect projection under a different initial attitude. In the separate stop ablation the accelerometer could also be omitted from the stationarity checks without changing the tested outcomes. The data do not certify the same stop behavior under vibration or slow creep.}
+\end{frame}
+
+\begin{frame}{The economical variant uses radar, gyro and rolling memory}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+{\color{teal}\Large\bfseries Gravity-initialized control\par}
+\vspace{.18cm}
+Use five seconds of accelerometer data at startup. Run radar and gyro during motion.
+\vspace{.27cm}
+\head{Reference configuration}
+This variant passes the matched batch-to-rolling error screen.
+\column{.46\textwidth}
+{\color{rust}\Large\bfseries Radar--gyro-only variant\par}
+\vspace{.18cm}
+Assume nominal radar up at startup and use the radar--gyro stop gate.
+\vspace{.27cm}
+\head{Lower sensor requirement}
+The replay drops the accelerometer input and keeps the rolling memory policy. It requires credible initial leveling.
+\end{columns}
+\vfill
+\take{Both retain bounded Cauchy recovery, Huber reseeding, tile scoring, gyro bias and the final quadratic smoother.}
+\note{The nominal-level replay reuses the startup instant, geometry, previously calibrated biases on Urban/B0 and rolling policy. Standalone accelerometer-free startup availability and end-to-end speedup still require measurement.}
+\end{frame}
+
+\begin{frame}{Final trajectories on the shared benchmark intervals}
+\img{final_maps.pdf}{5.22cm}
+\src{Solid dot = first RTK fix. Open circle = last reference fix. Colored crosses = estimated endpoints. Equal aspect within each map.}
+\note{All curves are evaluated at native RTK times on the shared window of the eight methods. Each estimator uses a single translation at the first fix and one yaw fitted using only the first two seconds. The displayed paths are horizontal traces; they do not imply agreement in altitude.}
+\end{frame}
+
+\begin{frame}{Horizontal errors reveal the endpoint trade-off}
+\img{final_error.pdf}{3.45cm}
+\centering
+{\scriptsize\setlength{\tabcolsep}{7pt}\renewcommand{\arraystretch}{1.24}
+\begin{tabular}{lrrrr}
+\toprule
+Drive & Batch + gravity & Rolling + gravity & Rolling + nominal level & Direct integration\\
+\midrule
+\FinalRows
+\bottomrule
+\end{tabular}\par}
+\raggedright
+\src{XY endpoint / path RMS [m]. Direct integration retains batch reseeding and startup gravity and skips final velocity smoothing.}
+\note{All methods use the original shared RTK clock, yaw from its first two seconds, and no rescaling. Direct integration is from the archived component audit, with Loop A0 stop tilt reset disabled. On this shared interval it gives the smallest A0 endpoint but increases both B0 errors relative to batch.}
+\end{frame}
+
+\begin{frame}{Bends have higher local displacement error}
+\vspace{.22cm}
+\centering
+{\tabstyle
+\begin{tabular}{lrrr}
+\toprule
+Method & Urban A0 & Loop A0 & Loop B0\\
+\midrule
+\RegimeRows
+\bottomrule
+\end{tabular}\par}
+\vspace{.18cm}
+{\small One-second XY displacement RMS [m], straight / bend.}
+\raggedright
+\take{For direct integration, bend RMS is about 2.1--3.4 times straight RMS. Cross-track error is the larger component in bends on all three drives.}
+\src{Straight \(\leq 2^\circ\), bend \(\geq 5^\circ\) of RTK course change. Both adjacent one-second chords must exceed 3 m/s.}
+\note{Use nonoverlapping one-second displacement differences on the shared benchmark interval. Intermediate curvature, slow motion, and edge windows are excluded from the two table columns. Direct integration compares 58/25, 184/19, and 164/18 straight/bend windows. Cross-track versus along-track bend RMS is 0.369/0.162 m, 0.565/0.250 m and 0.490/0.236 m. This diagnostic does not identify whether heading, timing, or Doppler caused the error.}
+\end{frame}
+
+\begin{frame}{Straight sections contribute more to the net endpoint drift}
+\vspace{.20cm}
+\centering
+{\tabstyle\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lrlrr}
+\toprule
+Drive & Peak time [s] & Regime & Peak error [m] & Net straight / bend [m]\\
+\midrule
+\LocalPeakRows
+\bottomrule
+\end{tabular}\par}
+\raggedright
+\take{The worst one-second error occurs on a bend in each drive. Small straight-line errors add up, especially on Loop B0.}
+\src{Direct integration. Peak time is the window centre from the shared scoring start. Net values are magnitudes of vector sums.}
+\note{The net displacement error vectors of straight, turning, mixed, slow and edge intervals sum to the endpoint error. Their magnitudes need not add. Straight windows account for the largest share of squared one-second error on Loop A0, while bends account for the largest on Urban A0 and Loop B0. Peak time refers to the scored interval, not the original recording start.}
+\end{frame}
+
+\begin{frame}{Our variants have lower XY RMS in these competitor replays}
+\img{benchmark.pdf}{4.83cm}
+\src{Pinned local replays on shared RTK support, with first-2-s yaw and a log error axis. 4DRadarSLAM is front-end odometry. EKF-RIO diverged at the tested moving start.}
+\note{The comparison uses our four variants plus Go-RIO, EFEAR-4D, DeRO, the APD-GICP front end from 4DRadarSLAM, and EKF-RIO. Go-RIO used loop closure off, and 4DRadarSLAM ran odometry only. EFEAR-4D used stock MSC parameters, and its published Urban number differs. Scores reflect the replay configurations and their startup and calibration differences.}
+\end{frame}
+
+\begin{frame}{RaDICaL lets us regenerate the radar detections}
+\img{radical_moving.pdf}{4.12cm}
+\take{With Hann Doppler processing, both methods integrate about 48 m in 9.87 s. Path lengths agree within 0.15 m on Bartlett and Capon.}
+\src{July car recording, 300 moving frames. Planar radar geometry and a nominal sensor alignment. Metric trajectory reference is unavailable.}
+\note{The research dataset provides synchronized low-level 77 GHz FMCW samples, RGB-D and IMU. Our July exported point clouds are range/azimuth/Doppler with no measured elevation, so velocity fitting is rank two. RANSAC is planar with gyro yaw; the transferred MSC model is a batch endpoint recipe with a different, nominal SO(3) projection. Its initial attitude and gyro offset are inferred retrospectively from a later stopped pilot.}
+\end{frame}
+
+\begin{frame}{A near-stop exposes drift after transfer to RaDICaL}
+\img{radical_stopped.pdf}{4.00cm}
+\take{Endpoint displacement (RANSAC / transferred model) was 0.539 / 1.983 m on Bartlett and 0.018 / 1.068 m on Capon.}
+\src{300 stopped/slow frames. The speed axis is linear through 0.2 m/s, then logarithmic.}
+\note{The first five seconds of this stop are used by the transferred model for calibration. A separately replayed 4.85-second held-out portion also favored RANSAC on the stop displacement. The stop diagnoses apparent drift and suspect Doppler modes. Neither short pilot provides an independent metric pose reference.}
+\end{frame}
+
+\begin{frame}{What the experiments establish}
+\vspace{.08cm}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\head{1 \quad Recover support before choosing a mode}
+The cascade restores velocity knots. Temporal reseeding with spatial scoring addresses competing converged solutions.
+\vspace{.31cm}
+\head{2 \quad Keep gyro correction and bounded memory}
+The tested rolling policy retains batch-level horizontal accuracy at a scheduled delay of up to 4.25 s.
+\column{.47\textwidth}
+\head{3 \quad Treat startup level as a physical assumption}
+The accelerometer-free variant saves a sensor input. It changes the horizontal and height trade-offs.
+\vspace{.31cm}
+\head{4 \quad Scope the result to this evidence}
+The three drives and local competitor replays support a horizontal result. Height, fresh-drive transfer and full live deadlines remain open.
+\end{columns}
+\vfill
+\take{Use rolling with startup gravity as the reference. Nominal level remains a measured sensor-constrained alternative.}
+\note{Emphasize endpoint priority with per-drive horizontal results, while preserving local and vertical evidence. The next decisive validations would be a fresh drive with independently verified initial tilt, and a scheduled end-to-end replay that includes capture/decoding and fallback queues. RaDICaL is a separate pilot, where the best MSC recipe did not beat RANSAC at the stop.}
+\end{frame}
+
+\appendix
+
+\begin{frame}{Supplement \(\cdot\) Wide-angle returns in scan 4054}
+\begin{columns}[c,onlytextwidth]
+\column{.46\textwidth}
+\includegraphics[width=\linewidth]{loop_a0_left_005406.png}
+\src{Official left-camera frame 005406, 10.13 ms after the radar timestamp.}
+\column{.49\textwidth}
+\head{What the radar export shows}
+963 of 4,266 points have \(|\alpha|>90^\circ\). Rescoring the two fixed velocities inside the nominal horizontal beam and 400 m still favors the reseed, 0.598 vs.\ 0.060.
+\vspace{.24cm}
+\head{What the camera can establish}
+The supplied Loop transform sends radar forward almost opposite camera forward, in tension with the rig drawing. Return associations from this image remain unresolved.
+\end{columns}
+\src{A separate three-drive field-of-view refit improved Loop A0 endpoint error and regressed Urban A0 and Loop B0.}
+\note{The one-scan score check only re-evaluates already fitted velocities within plus or minus 56.5 degrees and 400 m. The full three-drive refit also applied the nominal elevation limit. The displayed camera frame is contextual, with no projection used to identify radar returns.}
+\end{frame}
+
+\begin{frame}{Supplement · The benchmark ordering survives planar alignment}
+\vspace{.06cm}
+\centering
+{\small\setlength{\tabcolsep}{13pt}\renewcommand{\arraystretch}{1.03}
+\begin{tabular}{lrrr}
+\toprule
+Method & Urban A0 & Loop A0 & Loop B0\\
+\midrule
+\AlignedRows
+\bottomrule
+\end{tabular}\par}
+\vspace{.14cm}
+{\small XY RMS [m] after a single fitted planar rotation and translation, with no rescaling.}
+\raggedright
+\src{Same RTK fixes as the initial-yaw benchmark. RTK is at the antenna; methods are scored at their exported origins.}
+\note{This fitted SE(2) check uses the full path, unlike the first-two-second yaw. It tests shape agreement after removing more global gauge error, so should not replace the primary initial-yaw result. Stopped-period Go-RIO position gaps are interpolated on this common clock.}
+\end{frame}
+
+\begin{frame}{Supplement · Total horizontal path lengths}
+\centering
+{\small\setlength{\tabcolsep}{11pt}\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{lrrr}
+\toprule
+Trajectory & Urban A0 [m] & Loop A0 [m] & Loop B0 [m]\\
+\midrule
+\DistanceRows
+\bottomrule
+\end{tabular}\par}
+\raggedright
+\src{Sum of horizontal segments at shared RTK fixes. EKF-RIO lengths reflect divergence.}
+\note{The sampled path length excludes travel outside the common interval. It depends on sampling and can be inflated by jitter.}
+\end{frame}
+
+\begin{frame}{Supplement · Errors relative to distance travelled}
+\centering
+{\small\setlength{\tabcolsep}{11pt}\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{lrrr}
+\toprule
+Method & Urban A0 [\%] & Loop A0 [\%] & Loop B0 [\%]\\
+\midrule
+\RelativeRows
+\bottomrule
+\end{tabular}\par}
+\raggedright
+\src{Endpoint error / path RMS, each divided by that drive's shared RTK path length.}
+\note{These relative scores normalize the global errors by reference distance. One-second relative displacement errors are on the straight-versus-bend slide.}
+\end{frame}
+
+\begin{frame}{Sources and reproducibility}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\head{Dataset and primary references}
+\begin{itemize}
+\item \href{https://doi.org/10.1109/LRA.2023.3307005}{MSC-RAD4R, Choi et al., IEEE RA-L, 2023.}
+\item \href{https://mscrad4r.github.io/platform/}{KAIST MSC Lab platform and sensor diagrams.}
+\item \href{https://databank.illinois.edu/datasets/IDB-3289560}{RaDICaL, Lim et al., Illinois Data Bank.}
+\end{itemize}
+\column{.48\textwidth}
+\head{Repository evidence}
+\begin{itemize}
+\item MSC component audit and endpoint-priority replay, 18 November.
+\item MSC rolling confirmation and accelerometer ablation, 18--19 November.
+\item Matched eight-method benchmark, 24 November.
+\item RaDICaL Hann pilots and endpoint transfer, 19 November.
+\end{itemize}
+\end{columns}
+\vfill
+\src{The companion README names the exact runs, competitor revisions, scripts, and score conventions.}
+\note{Use the research reports and the evidence receipt for exact source paths. No comparison relies on a newly tuned parameter or on a copied benchmark score from a paper.}
+\end{frame}
+
+\end{document}

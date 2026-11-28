@@ -1,0 +1,45 @@
+{
+  "run": "results/20261117-msc-recovery-lazy-01",
+  "method": "cascade",
+  "selection_counts": {
+    "original": 5101,
+    "extend_cauchy": 38,
+    "l1_cauchy": 17,
+    "rejected": 24
+  },
+  "scored_duration_s": 339.599928855896,
+  "reference_distance_m": 2525.8331618416887,
+  "metrics": {
+    "samples": 67929,
+    "duration_s": 339.599928855896,
+    "reference_distance_m": 2525.8331618416887,
+    "ate_yaw_translation_rmse_m": 78.06496773356251,
+    "ate_se3_rmse_m": 61.872232015091754,
+    "initial_segment_position_rmse_m": 110.29225343245778,
+    "endpoint_error_m": 204.04375406859145,
+    "endpoint_horizontal_error_m": 143.90348646634686,
+    "endpoint_vertical_error_m": 144.65697410506607,
+    "endpoint_drift_percent": 8.078275206419999,
+    "position_increment_rmse_m": {
+      "1": 2.3973228852375588,
+      "10": 18.201676729128398
+    },
+    "rotation_rpe": null,
+    "travel_course_proxy_rmse_deg": 3.3581694133134623,
+    "course_proxy_samples": 45230,
+    "horizontal_rmse_m": 88.24592039120206,
+    "horizontal_yaw_ate_m": 56.09282028171221,
+    "horizontal_endpoint_m": 143.90348646634686,
+    "initial_2s_reference_displacement_m": 24.901339305424482,
+    "horizontal_increment_rmse_m": {
+      "1": 2.188166034380339,
+      "10": 15.700160641193206
+    },
+    "height_rmse_m": 66.15919211658439
+  },
+  "full_replay_timestamp_support": true,
+  "accelerometer_role": "5 s moving startup only; no accelerometer coasting",
+  "hold_policy": "Rejected scans skipped; hold <=0.6 s; permanent stop beyond age limit",
+  "alignment": "Existing first-2-s moving-segment yaw + translation, no scale, no roll/pitch fit",
+  "claim": "Development replay coverage, not accurate or real-time certified navigation"
+}

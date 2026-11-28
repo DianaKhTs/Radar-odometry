@@ -1,0 +1,13 @@
+{
+  "results/20261117-msc-initialization-02/report.json": "f8b88bf74d9a234ba3a994af98895ce764c53fd83ace0ee004a8669fc97ba1e8",
+  "results/20261117-msc-initialization-02/horizontal_review.json": "1d86dca9770a06deb55e466472b859a7d274d9254e4c0de5970ecebfd60fb1c6",
+  "data/raw/mscrad4r/URBAN_A0/4_NAVIGATION/RTK_GPS.txt": "d177792502944aa38415ba3b728a6ea9498dace84ac64a7c805334b5009ce029",
+  "results/20261117-msc-initialization-02/full_prefix_20s_1s.npz": "8905553011bd86f306b9d12620f6850eb54d5ab23777e18c6ffb9b7ad1e8f280",
+  "results/20261117-msc-initialization-02/control_5s_1s.npz": "0a470bd55afeba1e08080d51508e458f7f169573549878386a1330192182c08b",
+  "results/20261117-msc-loop-supported-prefix-01/report.json": "11ff23384b4ae413cbbfe69eb90d3933738e83610e3fcccfb401840aaf268c5b",
+  "results/20261117-msc-loop-supported-prefix-01/horizontal_review.json": "fbb99ec69ccf096d45d74dad7b87d382d2006870e185b71aceff797a39c47f70",
+  "data/raw/mscrad4r/LOOP_A0/4_NAVIGATION/RTK_GPS.txt": "7e98424b4bcb4077767e6b68ae0fb29a8cb40f7084677aa93cbe22e0ce8ccb64",
+  "results/20261117-msc-loop-supported-prefix-01/full_prefix_20s_1s.npz": "aab797e12c0baa20d25b63062115efc7ba8195c172d08eb3052b02a325ddc633",
+  "results/20261117-msc-loop-supported-prefix-01/control_5s_1s.npz": "e408899070991136cd046c1ea74e62ac3aa1a4f2c8a2b3c13c4ccd890639cae1",
+  "communication/figures/trajectory-comparison/make_figures.py": "30c2531889bc1712569e132ccced6859b2980b4ec7b341115e28444226766db4"
+}
