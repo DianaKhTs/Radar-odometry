@@ -24,7 +24,7 @@ requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-source-include = ["tests/**", "configs/**", "scripts/**", "uv.lock", "uv.toml", ".python-version", "project_specifications.md", "diary.md", "AGENTS.md"]
+source-include = ["tests/**", "configs/**", "scripts/**", "uv.lock", "uv.toml", "project_specifications.md", "AGENTS.md"]
 source-exclude = ["/.cache", "/.venv", "/data", "/results", "/dist"]
 
 [tool.pytest.ini_options]
