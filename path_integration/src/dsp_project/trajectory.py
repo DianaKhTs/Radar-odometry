@@ -38,6 +38,7 @@ def stationary_initialization(
         )
     ):
         raise ValueError("Stationary initialization gates failed")
+
     mean = accel.mean(axis=0)
     if not 9 < np.linalg.norm(mean) < 11:
         raise ValueError("Unexpected stationary specific-force magnitude")
@@ -166,6 +167,7 @@ def reconstruct(
             raise ValueError("Radar measurement age exceeds supported limit")
     else:
         age = np.full(len(time), np.nan)
+
     p = np.zeros((len(time), 3))
     v = np.zeros_like(p)
     if initial_velocity is not None:
@@ -175,12 +177,14 @@ def reconstruct(
     quaternions = np.empty((len(time), 4))
     rotation = initial_rotation
     coasting_velocity = None
+
     for k, step in enumerate(dt):
         if tilt_measurements is not None and np.isfinite(tilt_measurements[k]).all():
             rotation = _correct_tilt(
                 rotation, tilt_measurements[k] - accel_bias, gains[k], max_tilt_correction_deg
             )
         quaternions[k] = rotation.as_quat()
+
         omega = 0.5 * (gyro[k] + gyro[k + 1]) - bias[k]
         midpoint = rotation * Rotation.from_rotvec(omega * step / 2)
         if use_radar:
@@ -204,8 +208,10 @@ def reconstruct(
             acceleration += [0, 0, -gravity]
             p[k + 1] = p[k] + v[k] * step + 0.5 * acceleration * step**2
             v[k + 1] = v[k] + acceleration * step
+
         rotation = rotation * Rotation.from_rotvec(omega * step)
         quaternions[k + 1] = rotation.as_quat()
+
     if tilt_measurements is not None and np.isfinite(tilt_measurements[-1]).all():
         rotation = _correct_tilt(
             rotation, tilt_measurements[-1] - accel_bias, gains[-1], max_tilt_correction_deg

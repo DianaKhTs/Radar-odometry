@@ -15,8 +15,7 @@ Start with [recovery development](#cauchy-recovery-development) and
 sections retain the original protocols and negative results.
 
 The authoritative research scope and protocol are in
-[project_specifications.md](project_specifications.md); significant changes and
-verified results are recorded in [diary.md](diary.md).
+[project_specifications.md](project_specifications.md).
 
 ## Environment
 
@@ -49,7 +48,7 @@ Record the settings with the experiment; runtime results are hardware dependent.
 
 ## Data and experiments
 
-The pilot `20231208/data1` is installed at `data/raw/snail/20231208/data1/`.
+The pilot `20231208/data1` is expected at `data/raw/snail/20231208/data1/`.
 Its original ZIP and SHA-256 manifest are in `data/raw/snail/archives/`.
 The `NTU4DRadLM/` and
 `snail-radar.github.io/` directories are local third-party documentation clones,

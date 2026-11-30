@@ -88,10 +88,10 @@ def transport_covariance(
 def _velocity_gain(u: np.ndarray, influence: np.ndarray) -> np.ndarray:
     """Fixed-influence SVD sensitivity to per-detection Doppler perturbations."""
     a = -u
-    design = a * np.sqrt(influence[:, None])
+    sqrt_weight = np.sqrt(influence)
+    design = a * sqrt_weight[:, None]
     if np.linalg.matrix_rank(design) < 3:
         raise ValueError("Rank-deficient covariance geometry")
     # SVD avoids squaring the condition number in a normal-equation inverse.
     left, s, right = np.linalg.svd(design, full_matrices=False)
-    gain = ((right.T / s) @ left.T) * np.sqrt(influence)[None, :]
-    return gain
+    return ((right.T / s) @ left.T) * sqrt_weight[None, :]
