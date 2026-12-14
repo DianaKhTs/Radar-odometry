@@ -1,0 +1,10 @@
+{
+  "calibration": {
+    "rotation_imu_radar": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+    "translation_imu_radar": [0, 0, 0],
+    "gyro_bias": [0, 0, 0],
+    "time_offset_ns": 0
+  },
+  "recovery": {"scale": 0.25},
+  "maximum_bracket_s": 0.8
+}
