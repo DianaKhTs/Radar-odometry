@@ -1,0 +1,143 @@
+{
+  "upstream": "../../DSP_project",
+  "inspected_date": "2026-12-14",
+  "git_status": "master, no commits, untracked research files",
+  "source_sha256": {
+    "src/dsp_project/velocity.py": "b78fb9a4e2b30625417c1488ef5e9d9e30fb25837a6c77aa92e1af45bb57a0f8",
+    "src/dsp_project/velocity_recovery.py": "16225a18e8ffdd3792f6c652fa77508293934e93eb2c5bb1576ba94314dd9c19",
+    "src/dsp_project/doppler_hypotheses.py": "e32132c83f2a9e4a0ddf545435de37e83b7fe9539fc55f1b03b6cc5c78437478",
+    "src/dsp_project/offline_velocity.py": "b2ff50df85e88cb740c208f5b1aaa6fba754c91604be2da5419665b4656f0cb6",
+    "src/dsp_project/velocity_bridge.py": "40393be9f2f4e981f21aaa3a586d7065f1a65748ffc1500f336a64ea2d3db91c",
+    "src/dsp_project/initialization.py": "03ed62cbd9058fef0d3b940dec0b7cee261b4524990c90c515214fe4313dbeba",
+    "src/dsp_project/tilt_aiding.py": "2661912ded3c36efb442b0e6df1dc7f5419b7ed39d1977485df56ba0979217ec",
+    "src/dsp_project/gyro_calibration.py": "b9938170053c45275b3550858d96d6823c9466c1018029a51adef7584cf0c3a9",
+    "src/dsp_project/stop_validation.py": "368921e483011fad034ab2d4b4fb658b5635bfd1d494f5a00024802816070fb3",
+    "src/dsp_project/mscrad4r.py": "21fda9ab2a6afb9e26e252b4eac02d82b32a44e159a56b584631caf5069a7874",
+    "scripts/evaluate_radical_past_unwrap.py": "83c3ede6ecdc8532e935c3c26af7d03dea5167fb08b0d09df3c1406300099116",
+    "scripts/evaluate_radical_cauchy_prior.py": "5caabbb629a24e7292adec835e0c870702a25e8e1f7fb66fd96b0eb2acb1566a",
+    "scripts/evaluate_radical_mode_continuity.py": "59bf370da4cf892d535f10013f9108bb6159e0cdbe12fe60bb4fd448e1c45f3c",
+    "scripts/evaluate_msc_velocity_bridge.py": "5332f3d8293ecc681d302e90ce98151a1220a60bee28bcf1bdbd7361d315c9bb",
+    "scripts/evaluate_msc_doppler_hypotheses.py": "e358b5fe5444f3669a55c9ba0614e866adbd02768fd3a35c98faaf851bd0e2de",
+    "scripts/evaluate_msc_component_audit.py": "ce88c99f7772ddebcac666609381d77e2c48c2c4da1cd897193dc323383a2476",
+    "configs/msc_velocity_recovery.json": "af18fc5d9adbb61da86a8163803781d8d5472be5f07c4c31b0b00788dad99a03",
+    "configs/msc_doppler_hypotheses.json": "7674be52940bd670c85636a376359d4273b3252cbb935a1ba79096c0f17b2a3f",
+    "configs/msc_radar_imu_candidate.json": "5a6b0a07e4b2b8948d9cfb7362cd4e0a353b2f76ca7c4032d5ec617c1c19764c",
+    "communication/presentations/radar-odometry-review/metrics.json": "ea220802c0a4ae5b0b6f283a018cf8415f0322641ccdf724a65b2ee8d4c32800",
+    "communication/presentations/pre-defense-update/trajectory_section.tex": "b7619af47bdb101bb8b805f35741e7c99a37d8e81120fb3669875cde182eed18",
+    "answer/nyquist.json": "a4ca6c41ca36c171f32a350a68ae7b9d3eaf7ca69b32c00bf443d452300ea1ba",
+    "data/raw/mscrad4r/URBAN_A0/4_NAVIGATION/RTK_GPS.txt": "d177792502944aa38415ba3b728a6ea9498dace84ac64a7c805334b5009ce029",
+    "data/raw/mscrad4r/URBAN_A0/5_CALIBRATION_URBAN/README.txt": "bda965534faf436e4c97b2c39222a84ce14861a2d5736d083b4e6018b6684c5e",
+    "data/raw/mscrad4r/URBAN_A0/5_CALIBRATION_URBAN/CALIBRATION_CAMERA_IMU.txt": "e309347ffc24ebcf69f3f0b952cd14c03eb2f9ed87422777ad5aab0e2fd13f57",
+    "data/raw/mscrad4r/URBAN_A0/5_CALIBRATION_URBAN/CALIBRATION_CAMERA_LIDAR.txt": "6b98337f015c21874496365b38f8ac5a9895cafdbe52b4676e11dfc178d602eb",
+    "data/raw/mscrad4r/URBAN_A0/5_CALIBRATION_URBAN/CALIBRATION_CAMERA_RADAR.txt": "059cf88bd77bbff23dfd16dc859ba956ca75717cebdedf5c2333019983532eaf",
+    "data/raw/mscrad4r/URBAN_A0/5_CALIBRATION_URBAN/CALIBRATION_CAMERA.txt": "d8c3b3ceab88a138a437c8b3aba2adb5cc75a749e3079f672a02bcc22c0d1e3c",
+    "data/raw/mscrad4r/LOOP_A0/4_NAVIGATION/RTK_GPS.txt": "7e98424b4bcb4077767e6b68ae0fb29a8cb40f7084677aa93cbe22e0ce8ccb64",
+    "data/raw/mscrad4r/LOOP_A0/5_CALIBRATION_LOOP/CALIBRATION_CAMERA_IMU.txt": "097af2c2d4b1180216f4aa5199e0949d4d7b617d3dea696be01b2a8da33f6c5e",
+    "data/raw/mscrad4r/LOOP_A0/5_CALIBRATION_LOOP/CALIBRATION_CAMERA_LIDAR.txt": "3a24e91a7f1a601cc8f3143d2dd50a385e5b663c5b6463ab7e466f0a7e18436f",
+    "data/raw/mscrad4r/LOOP_A0/5_CALIBRATION_LOOP/CALIBRATION_CAMERA.txt": "3777943ba514a0e6eb6ff22f9036b337f0396ab7b8183ab0496f13e44d599608",
+    "data/raw/mscrad4r/LOOP_A0/5_CALIBRATION_LOOP/README.txt": "bda965534faf436e4c97b2c39222a84ce14861a2d5736d083b4e6018b6684c5e",
+    "data/raw/mscrad4r/LOOP_A0/5_CALIBRATION_LOOP/CALIBRATION_CAMERA_RADAR.txt": "3dbe9dc29a2d95162be874b7030396a5f4821210f4b5f7ffe3a5074ff002b248",
+    "data/raw/mscrad4r/LOOP_B0/4_NAVIGATION/RTK_GPS.txt": "7c20035cf21f8f13f6b31348b9c31beb55c9bb90682932463ad5c0e4bca42c1b",
+    "data/raw/mscrad4r/LOOP_B0/5_CALIBRATION_LOOP/CALIBRATION_CAMERA_IMU.txt": "097af2c2d4b1180216f4aa5199e0949d4d7b617d3dea696be01b2a8da33f6c5e",
+    "data/raw/mscrad4r/LOOP_B0/5_CALIBRATION_LOOP/README.txt": "bda965534faf436e4c97b2c39222a84ce14861a2d5736d083b4e6018b6684c5e",
+    "data/raw/mscrad4r/LOOP_B0/5_CALIBRATION_LOOP/CALIBRATION_CAMERA_RADAR.txt": "3dbe9dc29a2d95162be874b7030396a5f4821210f4b5f7ffe3a5074ff002b248",
+    "data/raw/mscrad4r/LOOP_B0/5_CALIBRATION_LOOP/CALIBRATION_CAMERA.txt": "3777943ba514a0e6eb6ff22f9036b337f0396ab7b8183ab0496f13e44d599608",
+    "results/20261117-radical-planar-02/imu.npz": "3041c907570588da8d38572b08dd7ea5b646ecb573db82db10986dc00c9102de",
+    "results/20261128-radical-stops-01/calibration.json": "c174d9915827f0efeeb249d027b059466c269c8b6a1c58b3903f5fa086490d02",
+    "results/20261128-radical-past-unwrap-01/velocity.npz": "588d9e9e64024928fb3646778a653141557d669230292c760e9c83f01c3c9ef7",
+    "results/20261128-radical-mode-continuity-01/velocity.npz": "edfadcdc6ad296faac5a4d6afb811db8b2e91b0d4c2fadc4a7ee5c397ce5e7c0",
+    "communication/radical_helper_data/radar_aligned_camera_velocity.csv": "c3791c2956c9ab961c182a26c11294a5ab89ed6bf1e94ffde345879c104d2ae7"
+  },
+  "msc": {
+    "URBAN_A0": {
+      "ours": {
+        "rms": 2.5310024652829575,
+        "end": 4.309607344206234,
+        "length": 780.3562452408466,
+        "reference_length": 772.783433261241
+      },
+      "ransac": {
+        "rms": 2.3754297318330946,
+        "end": 4.07213120138622,
+        "length": 781.8262916775645,
+        "reference_length": 772.783433261241
+      }
+    },
+    "LOOP_A0": {
+      "ours": {
+        "rms": 11.4086901262178,
+        "end": 4.413084981427099,
+        "length": 2466.2760951906403,
+        "reference_length": 2460.502452846232
+      },
+      "ransac": {
+        "rms": 14.606653479573005,
+        "end": 6.761484100255201,
+        "length": 2463.095559848491,
+        "reference_length": 2460.502452846232
+      }
+    },
+    "LOOP_B0": {
+      "ours": {
+        "rms": 11.111237068259424,
+        "end": 16.247303107279965,
+        "length": 2139.323703143563,
+        "reference_length": 2129.7787780476383
+      },
+      "ransac": {
+        "rms": 12.398177359539135,
+        "end": 16.264655544075136,
+        "length": 2141.859541972647,
+        "reference_length": 2129.7787780476383
+      }
+    }
+  },
+  "radical_archive_sha256_recorded_by_upstream": {
+    "in_car_all_hann-20261127T191319Z-1-001.zip": "1dfb07d8e3a9bdba295e230131b0c56505c387a4d316259f28cf7371732abab3",
+    "in_car_all_hann-20261127T191319Z-1-002.zip": "3646914b7b1a0075b426a60e72aea3aafdf5005882aba07565586b085dfedbaf",
+    "in_car_all_hann-20261127T191319Z-1-003.zip": "9946941ada7bb740f01fd40d17bb1fecc538e6feac9aefa258d6cdfd0759e5b9",
+    "in_car_all_hann-20261127T191319Z-1-004.zip": "472325c11d814b89b5b147a85c549a77c0c2c4f6a6d4eab2554fc1063c480b39",
+    "in_car_all_hann-20261127T191319Z-1-005.zip": "67766d4828ec368ab326a84e270823906a6555c9004e17e9756fcec33ec7a26a",
+    "in_car_all_hann-20261127T191319Z-1-006.zip": "6b1c261f2557a288db1b19e133a649ffbca6f746c0002375120f627112616e8f"
+  },
+  "archive_hash_verification": "All six archives verified against upstream SHA-256 on 2026-12-14.",
+  "msc_initialization": {
+    "bias_source": "20261117-msc-stop-loop-03/report.json",
+    "gyro_bias": [
+      0.00010255658499999992,
+      0.000979111030000001,
+      0.0001502816450000001
+    ],
+    "URBAN_A0": {
+      "source": "20261117-msc-recovery-urban-01/cascade.npz",
+      "timestamp_ns": 1680408818303489792,
+      "orientation_xyzw": [
+        0.009800406232912097,
+        0.023772621427350996,
+        0.0,
+        0.9996693525902162
+      ]
+    },
+    "LOOP_A0": {
+      "source": "20261117-msc-recovery-loop-01/cascade.npz",
+      "timestamp_ns": 1688636488972576256,
+      "orientation_xyzw": [
+        0.011803112624218064,
+        -0.04767814326997749,
+        0.0,
+        0.9987930121835592
+      ],
+      "bias_activation_ns": 1688636528972576256
+    },
+    "LOOP_B0": {
+      "source": "20261118-msc-loop-b0-validation-01/recovery/cascade.npz",
+      "timestamp_ns": 1688636929944741120,
+      "orientation_xyzw": [
+        0.06209160561737717,
+        0.0765812715321429,
+        0.0,
+        0.9951281029909548
+      ]
+    }
+  }
+}
