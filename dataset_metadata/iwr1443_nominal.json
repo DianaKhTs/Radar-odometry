@@ -1,0 +1,18 @@
+{
+  "description": "Nominal TX1/TX3 azimuth ULA; zero-based capture IDs; not recording-calibrated",
+  "tx_ids": [0, 2],
+  "rx_ids": [0, 1, 2, 3],
+  "design_frequency_hz": 77000000000.0,
+  "virtual_lateral_positions_design_wavelengths": [[0, 0.5, 1, 1.5], [2, 2.5, 3, 3.5]],
+  "spatial_phase_sign": -1,
+  "correction_real": [[1, 1, 1, 1], [1, 1, 1, 1]],
+  "correction_imag": [[0, 0, 0, 0], [0, 0, 0, 0]],
+  "channel_calibration_verified": false,
+  "physical_left_right_verified": false,
+  "recording_channel_geometry_verified": false,
+  "sources": [
+    "https://www.ti.com/lit/ug/swru518d/swru518d.pdf",
+    "https://github.com/moodoki/radical_sdk/blob/master/radicalsdk/radar/v1.py",
+    "https://github.com/PreSenseRadar/OpenRadar/blob/master/mmwave/dsp/angle_estimation.py"
+  ]
+}

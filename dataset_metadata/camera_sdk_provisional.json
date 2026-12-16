@@ -1,0 +1,18 @@
+{
+  "width": 1280,
+  "height": 720,
+  "fx": 922.3485107421875,
+  "fy": 922.69921875,
+  "cx": 649.707275390625,
+  "cy": 357.5357971191406,
+  "distortion": [0, 0, 0, 0, 0],
+  "depth_scale_m": 0.001,
+  "status": "provisional_assumptions_not_recording_specific_calibration",
+  "intrinsics_source": "https://raw.githubusercontent.com/moodoki/radical_sdk/master/radicalsdk/radar/v1_data/f_matrix.npy",
+  "assumptions": [
+    "Published D435 intrinsics are provisionally applied to this D435i recording at 1280x720.",
+    "Unknown RGB distortion is approximated as zero, not verified rectification.",
+    "16UC1 depth is provisionally interpreted as millimetres, based on standard RealSense ROS convention.",
+    "No radar information is used to estimate camera motion or metric scale."
+  ]
+}
