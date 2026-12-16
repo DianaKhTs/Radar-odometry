@@ -8,6 +8,18 @@ from .range_fft import compute_range_fft, range_axes, window_coefficients
 
 
 def process_directory(input_dir: Path, output_dir: Path, *, max_frames: int = 300, window: str = "none", n_fft: int | None = None, remove_sample_mean: bool = False) -> dict:
+    """
+    Input:
+        input_dir: complete decoded ADC export; output_dir: new export directory;
+        max_frames: processing limit; window: taper; n_fft: optional padded
+        length; remove_sample_mean: fast-time mean removal.
+
+    Compute windowed fast-time FFTs one frame at a time and write
+    complex frame arrays, range axes and required stage metadata.
+
+    Output:
+        Dictionary of exported range cubes metadata.
+    """
     if max_frames <= 0:
         raise ValueError("max_frames must be positive")
     metadata = json.loads((input_dir / "metadata.json").read_text())
@@ -48,7 +60,7 @@ def process_directory(input_dir: Path, output_dir: Path, *, max_frames: int = 30
         count += 1
     with (output_dir / "range_axis.npz").open("xb") as stream:
         np.savez_compressed(stream, **axes, mean_range_power=accumulated / count, window_coefficients=coefficients)
-    report = {
+    output_metadata = {
         "input_directory": str(input_dir.resolve()), "input_metadata": metadata,
         "processing": "range FFT only", "axes": ["loop", "tx", "rx", "range_bin"],
         "shape": [*shape[:-1], n_fft], "dtype": "complex64", "frames": count,
@@ -62,8 +74,8 @@ def process_directory(input_dir: Path, output_dir: Path, *, max_frames: int = 30
         "range_convention": "full complex-1x unsigned IF: r[k]=c*k*fs/(2*slope*n_fft)",
         **{k: v for k, v in axes.items() if np.isscalar(v)},
     }
-    (output_dir / "metadata.json").write_text(json.dumps(report, indent=2) + "\n")
-    return report
+    (output_dir / "metadata.json").write_text(json.dumps(output_metadata, indent=2) + "\n")
+    return output_metadata
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -76,11 +88,16 @@ def parse_args():
                         help="Subtract each chirp/TX/RX complex sample mean before windowing")
     return parser.parse_args()
 def main():
+    """
+    Input:
+        Command-line arguments from the current process.
+
+    Parse stage options and export range cubes to the requested directory.
+    """
     args = parse_args()
-    report = process_directory(args.input, args.output, max_frames=args.max_frames,
+    output_metadata = process_directory(args.input, args.output, max_frames=args.max_frames,
                                n_fft=args.n_fft, window=args.window,
                                remove_sample_mean=args.remove_sample_mean)
-    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

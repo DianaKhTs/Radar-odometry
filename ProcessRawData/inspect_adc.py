@@ -15,19 +15,22 @@ def parse_args():
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
 def main():
+    """
+    Input:
+        bag/config paths, frame selection and optional output directory.
+
+    Load capture settings and decode the selected radar messages. When an
+    output directory is provided, save ADC frames and required metadata.
+    """
     args = parse_args()
     cfg = load_config(args.config)
     if args.output:
         args.output.mkdir(parents=True, exist_ok=False)
-    count, timestamps, clipped = 0, [], 0 #statistics of the frames
-    power = np.zeros(cfg.shape[1:3], dtype=np.float64)
+    count = 0
     metadata = {**cfg.metadata(), "bag": str(args.bag.resolve()),
                 "timestamp_source": "ROS bag recording time (integer nanoseconds)",
                 "processing": "raw complex ADC; no preprocessing or FFT"}
     for frame in read_frames(args.bag, cfg, start_frame=args.start_frame, max_frames=args.max_frames):
-        timestamps.append(frame.timestamp_ns)
-        clipped += frame.clipped_int16
-        power   += np.mean(np.abs(frame.adc) ** 2, axis=(0, 3), dtype=np.float64)
         if args.output:
             target = args.output / f"frame_{args.start_frame + count:06d}.npz"
             with target.open("xb") as stream:
@@ -35,15 +38,9 @@ def main():
         count += 1
     if count == 0:
         raise ValueError("No frames selected; check start-frame and bag contents")
-    intervals = np.diff(np.asarray(timestamps, dtype=np.int64))
-    report = {**metadata, "frames": count, "first_timestamp_ns": timestamps[0],
-              "last_timestamp_ns": timestamps[-1], "clipped_int16": clipped,
-              "mean_power_adc_units_squared_tx_rx": (power / count).tolist(),
-              "interval_ns_min_median_max": ([int(intervals.min()), float(np.median(intervals)),
-                                               int(intervals.max())] if intervals.size else None)}
+    metadata["frames"] = count
     if args.output:
-        (args.output / "metadata.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps(report, indent=2))
+        (args.output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
 
 if __name__ == "__main__":

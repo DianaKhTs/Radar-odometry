@@ -37,6 +37,16 @@ class RadarConfig:
         return 2 * a * b * c * d
 
     def metadata(self):
+        """
+        Input:
+            self: validated RadarConfig instance.
+
+        Combine capture fields with axis names, dimensions and derived
+        chirp timing, TX offsets and expected payload size.
+
+        Output:
+            Dictionary of acquisition metadata suitable for JSON export.
+        """
         return {**asdict(self), "axes": ["loop", "tx", "rx", "sample"],
                 "shape": self.shape, "expected_int16": self.expected_int16,
                 "chirp_period_s": self.chirp_period_s,
@@ -45,6 +55,16 @@ class RadarConfig:
 
 
 def parse_config(text: str, source: str = "text") -> RadarConfig:
+    """
+    Input:
+        text: TI radar commands; source: configuration provenance label.
+
+    Parse and validate the supported single-profile, four-RX TDM capture
+    mode and convert waveform parameters to SI units.
+
+    Output:
+        RadarConfig with acquisition dimensions, channel IDs and timing.
+    """
     commands = {}
     for line in text.splitlines():
         parts = line.split("%", 1)[0].split()
@@ -94,7 +114,16 @@ def parse_config(text: str, source: str = "text") -> RadarConfig:
 
 
 def load_config(path: Path, member: str | None = None) -> RadarConfig:
-    """Read a .cfg, or one explicitly named member without extracting an archive."""
+    """
+    Input:
+        path: .cfg file or archive; member: optional archive member name.
+
+    Read configuration text directly or from the named archive member
+    without extracting files, then validate the capture configuration.
+
+    Output:
+        Parsed RadarConfig.
+    """
     if member:
         with tarfile.open(path, "r:*") as archive:
             stream = archive.extractfile(member)

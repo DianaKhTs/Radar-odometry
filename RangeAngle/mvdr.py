@@ -9,10 +9,16 @@ class CovarianceError(ValueError):
 
 
 def reconstruct_slow_time(cube, loops):
-    """Invert shifted, unnormalized Doppler FFT; retain its window/mean removal.
+    """
+    Input:
+        cube: shifted complex Doppler cube [range, Doppler, TX, RX];
+        loops: acquired loop count before FFT padding.
 
-    Input [range,Doppler,TX,RX], output [range,loop,TX,RX]. Trim zero-padding;
-    no slow-time dewindowing, which would amplify noise at window endpoints.
+    Undo the Doppler shift and FFT, then trim padded loops. Retain the
+    applied window and mean removal; do not amplify noise by dewindowing.
+
+    Output:
+        Complex slow-time array [range, loop, TX, RX].
     """
     cube = np.asarray(cube)
     if cube.ndim != 4 or not np.iscomplexobj(cube) or not np.isfinite(cube).all() or not 1 <= loops <= cube.shape[1]:
@@ -22,11 +28,19 @@ def reconstruct_slow_time(cube, loops):
 
 def training_snapshots(slow_time, frequency_hz, interval_s, tx_offsets_s,
                        correction, *, block_length=4, window="none"):
-    """Return [snapshot,TX,RX] and conservative effective snapshot count.
+    """
+    Input:
+        slow_time: complex array [loop, TX, RX]; frequency_hz: target
+        Doppler; interval_s: same-TX interval; tx_offsets_s: TX timing;
+        correction: channel corrections [TX, RX]; block_length: loops per
+        block; window: taper already applied to the input.
 
-    Demodulate target fD, block-average actual same-range loops, apply channel
-    corrections and target-dependent TX timing compensation. Input is already
-    Doppler-windowed. Window sums normalize each block without dewindowing.
+    Demodulate the target frequency, average disjoint loop blocks with
+    window-sum normalization, then correct channel and TX timing phases.
+
+    Output:
+        Tuple of snapshots [snapshot, TX, RX] and conservative effective
+        snapshot count; temporal independence is not established.
     """
     data = np.asarray(slow_time)
     if data.ndim != 3 or not np.iscomplexobj(data) or not np.isfinite(data).all():
@@ -56,11 +70,18 @@ def training_snapshots(slow_time, frequency_hz, interval_s, tx_offsets_s,
 
 def capon(snapshots, steering, *, diagonal_loading=.01, max_condition=1e8,
           effective_snapshots=None):
-    """P(theta)=1/(a^H R_loaded^-1 a); no temporal mean subtraction.
+    """
+    Input:
+        snapshots: complex training array [snapshot, TX, RX]; steering:
+        array [angle, channel]; diagonal_loading:
 
-    R=mean(x x^H), R_loaded=R+loading*trace(R)/M*I.
-    Cholesky solves avoid explicit matrix inversion. Require >=M snapshots;
-    loading stabilizes covariance but cannot create independent observations.
+    Estimate R=mean(x*x^H) without temporal mean subtraction, add
+    loading*trace(R)/M to its diagonal, and solve with Cholesky for
+    P(theta)=1/(a^H*R_loaded^-1*a). Require at least M effective
+    snapshots
+
+    Output:
+        Tuple of angle spectrum [angle] and covariance diagnostics.
     """
     x, a = np.asarray(snapshots, np.complex128), np.asarray(steering, np.complex128)
     if x.ndim != 3 or a.ndim != 2 or a.shape[0] < 1 or a.shape[1] != x.shape[1]*x.shape[2]:

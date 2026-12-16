@@ -6,11 +6,16 @@ import numpy as np
 
 @lru_cache(maxsize=128)
 def threshold_factor(training_cells: int, looks: int, pfa: float) -> float:
-    """CA threshold for independent Gamma(looks,scale) CUT/training powers.
+    """
+    Input:
+        training_cells: ring cell count; looks: independent power looks;
+        pfa: nominal per-cell false-alarm probability.
 
-    CUT / training-mean follows F(2L,2NL). Evaluate its survival function via
-    the integer beta/binomial identity, then invert by bisection. L=1 reduces
-    to N*(Pfa**(-1/N)-1). No SciPy dependency is needed.
+    Invert the Gamma-power ratio survival function by bisection.
+    For one look this reduces to N*(pfa**(-1/N)-1).
+
+    Output:
+        Multiplicative CA-CFAR threshold factor.
     """
     if not isinstance(looks, int) or not isinstance(training_cells, int) or training_cells <= 0 or looks < 1 or not 0 < pfa < 1:
         raise ValueError("Require positive training cells/looks and 0 < Pfa < 1")
@@ -36,6 +41,17 @@ def threshold_factor(training_cells: int, looks: int, pfa: float) -> float:
 
 
 def box_sum(power, radius_range, radius_doppler):
+    """
+    Input:
+        power: map [range, Doppler]; radius_range and radius_doppler:
+        half-widths of the rectangular summation region.
+
+    Use a summed-area table with zero padding in range and circular
+    padding in Doppler to sum each rectangular neighbourhood.
+
+    Output:
+        Array of neighbourhood sums with the input map shape.
+    """
     padded = np.pad(power, ((0, 0), (radius_doppler, radius_doppler)), mode="wrap")
     padded = np.pad(padded, ((radius_range, radius_range), (0, 0)))
     integral = np.pad(padded, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
@@ -45,11 +61,20 @@ def box_sum(power, radius_range, radius_doppler):
 
 def ca_cfar_2d(power, *, training=(8, 4), guard=(2, 1), pfa=1e-4,
                looks=8, group_peaks=True):
-    """Return mask, noise, threshold, valid-CUT mask and alpha.
+    """
+    Input:
+        power: nonnegative linear map [range, Doppler]; training and guard:
+        per-side widths; pfa: nominal false-alarm probability; looks: power
+        looks; group_peaks: enable 3x3 local-maximum grouping.
 
-    training/guard are per-side widths (range,Doppler). Training ring is
-    outer rectangle minus entire guard rectangle including the CUT.
-    Pfa is nominal: real channel correlation/windows/clutter violate the model.
+    Estimate noise from the outer rectangle minus the complete guard
+    rectangle, threshold valid cells, and optionally retain local maxima.
+    Skip range edges and wrap Doppler edges. Correlation, windows and
+    clutter can invalidate the nominal independent-noise Pfa model.
+
+    Output:
+        Tuple of detection mask, noise map, threshold map, valid-cell mask
+        and scalar threshold factor; maps match the input shape.
     """
     power = np.asarray(power, dtype=np.float64)
     if power.ndim != 2 or not np.isfinite(power).all() or np.any(power < 0):

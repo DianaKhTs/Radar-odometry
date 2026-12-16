@@ -9,13 +9,24 @@ from .cfar import ca_cfar_2d
 
 
 def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None, window="none", remove_clutter=False, training=(8, 4), guard=(2, 1), pfa=1e-4, looks=None, group_peaks=True,velocity_sign=1):
-    if max_frames <= 0 or velocity_sign not in (-1, 1):
-        raise ValueError("Require positive frame limit and velocity_sign +/-1")
+    """
+    Input:
+        input_dir: complete RangeFFT export; output_dir: new export directory;
+        max_frames: processing limit; n_fft and window: Doppler FFT settings;
+        remove_clutter: slow-time mean removal; training, guard, pfa, looks
+        and group_peaks: CFAR settings; velocity_sign: reported velocity sign.
+
+    Compute slow-time FFTs and linear channel power, apply 2-D CA-CFAR,
+    and save complex cubes, detection arrays, axes and required metadata.
+
+    Output:
+        Dictionary of exported Doppler detections metadata.
+    """
     meta = json.loads((input_dir / "metadata.json").read_text())
     if meta.get("axes") != ["loop", "tx", "rx", "range_bin"] or meta.get("fftshift") is not False:
         raise ValueError("Require unshifted RangeFFT input")
     shape = tuple(meta["shape"])
-    cfg = meta["input_metadata"]
+    cfg   = meta["input_metadata"]
     if len(shape) != 4 or shape[:3] != tuple(cfg["shape"][:3]):
         raise ValueError("Range cube dimensions disagree with acquisition metadata")
     
@@ -29,9 +40,6 @@ def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None, wind
     paths = sorted(input_dir.glob("frame_*.npz"))
     if not paths or len(paths) != meta["frames"]:
         raise ValueError("No frames or incomplete RangeFFT export")
-    # Validate stencil, options and threshold before creating the output directory.
-    ca_cfar_2d(np.zeros((shape[-1], n_fft)), training=training, guard=guard, pfa=pfa, looks=looks, group_peaks=group_peaks)
-    compute_doppler(np.zeros(shape, np.complex64), n_fft=n_fft, window=window)
     output_dir.mkdir(parents=True, exist_ok=False)
     count, total_detections, first, previous, zero_peak_frames = 0, 0, None, None, 0
     mean_power = np.zeros((shape[-1], n_fft), dtype=np.float64)
@@ -68,7 +76,7 @@ def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None, wind
     with (output_dir / "axes.npz").open("xb") as stream:
         np.savez_compressed(stream, **axes, range_m=ranges, velocity_m_s=velocity,
                             mean_range_doppler_power=mean_power / count)
-    report = {
+    output_metadata = {
         "input_directory": str(input_dir.resolve()), "input_metadata": meta,
         "axes": ["range_bin", "doppler_bin", "tx", "rx"],
         "shape": [shape[-1], n_fft, shape[1], shape[2]], "dtype": "complex64",
@@ -89,8 +97,8 @@ def process_directory(input_dir, output_dir, *, max_frames=300, n_fft=None, wind
         "total_detections": total_detections, "frames_with_global_doppler_power_peak_at_zero": zero_peak_frames,
         **{k: v for k, v in axes.items() if np.isscalar(v)},
     }
-    (output_dir / "metadata.json").write_text(json.dumps(report, indent=2) + "\n")
-    return report
+    (output_dir / "metadata.json").write_text(json.dumps(output_metadata, indent=2) + "\n")
+    return output_metadata
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__)
@@ -109,13 +117,18 @@ def parse_args():
     return p.parse_args()
 
 def main():
+    """
+    Input:
+        Command-line arguments from the current process.
+
+    Parse stage options and export Doppler detections to the requested directory.
+    """
     a = parse_args()
-    report = process_directory(a.input, a.output, max_frames=a.max_frames, n_fft=a.n_fft,
+    output_metadata = process_directory(a.input, a.output, max_frames=a.max_frames, n_fft=a.n_fft,
                                window=a.window, remove_clutter=a.remove_clutter,
                                training=tuple(a.training), guard=tuple(a.guard), pfa=a.pfa,
                                looks=a.looks, group_peaks=not a.no_peak_grouping,
                                velocity_sign=a.velocity_sign)
-    print(json.dumps({k: v for k, v in report.items() if k != "input_metadata"}, indent=2))
 
 
 if __name__ == "__main__":

@@ -58,6 +58,17 @@ def command(spec, context, cwd):
 
 
 def prepare(path):
+    """
+    Input:
+        path: pipeline YAML file.
+
+    Validate inputs, radar schema, frame selection and unique output
+    paths, then build ordered processing and plotting commands.
+
+    Output:
+        Tuple of working directory, output root, parameter context, total
+        frames, selected count, start frame, Stage list and YAML source text.
+    """
     import yaml
     from rosbags.rosbag1 import Reader
     from ProcessRawData.radar_config import load_config
@@ -126,6 +137,15 @@ def prepare(path):
 
 
 def run(stages, root, *, bag, total, count, start_frame, cwd=ROOT, config_text=None):
+    """
+    Input:
+        stages: ordered Stage objects; root: new output directory; bag:
+        recording path; total, count and start_frame: frame selection;
+        cwd: subprocess directory; config_text: optional YAML snapshot.
+
+    Run each processing stage and its plot sequentially, check exported
+    frame counts, and save logs and execution status in the run manifest.
+    """
     root.mkdir(parents=True, exist_ok=False)
     if config_text is not None:
         (root / "pipeline.yaml").write_text(config_text)
@@ -179,6 +199,16 @@ def run(stages, root, *, bag, total, count, start_frame, cwd=ROOT, config_text=N
 
 
 def main(argv=None):
+    """
+    Input:
+        argv: optional command-line argument list; None uses process arguments.
+
+    Prepare the pipeline, print commands for dry runs, or execute stages
+    and handle interruption or failure.
+
+    Output:
+        Integer process exit status: 0 success, 1 failure, 130 interruption.
+    """
     args = parser().parse_args(argv)
     try:
         cwd, root, context, total, count, start, stages, text = prepare(args.pipeline)

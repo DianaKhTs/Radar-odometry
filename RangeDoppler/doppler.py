@@ -3,6 +3,16 @@ from RangeFFT.range_fft import window_coefficients, SPEED_OF_LIGHT_M_S
 
 
 def doppler_axes(config: dict, n_fft: int) -> dict:
+    """
+    Input:
+        config: acquisition metadata; n_fft: slow-time FFT length.
+
+    Use same-TX timing and the sampled-ramp midpoint carrier to derive
+    shifted Doppler frequencies, velocity bins and ambiguity limits.
+
+    Output:
+        Dictionary of Doppler/velocity arrays and scalar timing/scale values.
+    """
     loops = int(config["loops"])
     if n_fft < loops or loops < 2:
         raise ValueError("Require Doppler FFT length >= loops >= 2")
@@ -24,7 +34,18 @@ def doppler_axes(config: dict, n_fft: int) -> dict:
 
 
 def compute_doppler(range_cube, *, n_fft=None, window="none", remove_clutter=False):
-    """Input [loop,TX,RX,range]; output [range,shifted Doppler,TX,RX]."""
+    """
+    Input:
+        range_cube: complex array [loop, TX, RX, range]; n_fft: optional
+        padded length; window: taper; remove_clutter: slow-time mean removal.
+
+    Optionally subtract the slow-time mean, window loops, compute and
+    shift the Doppler FFT, and sum linear power across TX/RX channels.
+
+    Output:
+        Tuple of complex64 cube [range, Doppler, TX, RX] and float64
+        power map [range, Doppler].
+    """
     data = np.asarray(range_cube)
     if data.ndim != 4 or min(data.shape) < 1 or not np.iscomplexobj(data) or not np.isfinite(data).all():
         raise ValueError("Require finite complex [loop,TX,RX,range] cube")

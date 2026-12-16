@@ -5,6 +5,15 @@ SPEED_OF_LIGHT_M_S = 299792458.0
 
 
 def window_coefficients(samples: int, window: str) -> np.ndarray:
+    """
+    Input:
+        samples: window length, at least two; window: none, hann or hamming.
+
+    Construct rectangular or symmetric taper coefficients.
+
+    Output:
+        Float64 coefficient array [samples].
+    """
     if samples < 2:
         raise ValueError("Require at least two ADC samples")
     if window == "none":
@@ -18,7 +27,16 @@ def window_coefficients(samples: int, window: str) -> np.ndarray:
 
 def compute_range_fft(adc: np.ndarray, *, n_fft: int | None = None, window: str = "none",
                       remove_sample_mean: bool = False) -> np.ndarray:
-    """Return complex64 [loop, TX, RX, range_bin], unshifted and unnormalized.
+    """
+    Input:
+        adc: complex array [loop, TX, RX, sample]; n_fft: optional padded
+        FFT length; window: taper; remove_sample_mean: fast-time mean removal.
+
+    Optionally subtract each chirp/channel mean, apply the window and
+    compute the forward FFT along fast time without normalization.
+
+    Output:
+        Complex64 array [loop, TX, RX, range_bin], unshifted.
     """
     data = np.asarray(adc)
     if data.ndim != 4 or min(data.shape) < 1 or not np.iscomplexobj(data):
@@ -36,11 +54,17 @@ def compute_range_fft(adc: np.ndarray, *, n_fft: int | None = None, window: str 
 
 
 def range_axes(samples: int, n_fft: int, sample_rate_hz: float, slope_hz_per_s: float) -> dict:
-    """Full complex-1x, unsigned IF axis; also expose signed FFT frequencies.
+    """
+    Input:
+        samples: acquired sample count; n_fft: FFT length; sample_rate_hz
+        and slope_hz_per_s: positive waveform parameters.
 
-    For positive slope and the exporter's I+jQ convention, bin k maps to
-    r = c*k*fs/(2*S*n_fft). This is an aliased IF coordinate, not a guarantee
-    of hardware usable range. Motion-induced range bias is not corrected.
+    Map all complex-1x FFT bins to unsigned beat frequency and range,
+    and calculate signed frequencies, spacing and nominal resolution.
+    Range uses c*k*fs/(2*slope*n_fft); motion bias is not corrected.
+
+    Output:
+        Dictionary of range/frequency arrays and scalar range scales.
     """
     if samples < 2 or n_fft < samples:
         raise ValueError("Require n_fft >= samples >= 2")

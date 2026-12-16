@@ -1,0 +1,9 @@
+# Shared dependencies for radar processing, plotting, camera audits and odometry.
+numpy==2.5.4
+scipy==1.18.1
+rosbags==0.11.9
+PyYAML==6.0.2
+matplotlib>=3.10,<4
+scikit-learn==1.9.1
+Pillow
+opencv-python

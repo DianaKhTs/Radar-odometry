@@ -1,1 +1,1 @@
-"""Bartlett azimuth estimation and provisional planar radar points."""
+"""Capon azimuth estimation and provisional planar radar points."""
